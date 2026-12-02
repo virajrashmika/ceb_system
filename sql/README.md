@@ -133,9 +133,39 @@ SET FOREIGN_KEY_CHECKS = 1;
    C:\xampp\mysql\bin\mysql.exe -u root ceb_system < sql\2026-10-08_settings.sql
    ```
 
+   And the deleted-events audit fields — required so a deletion records its
+   reason, time and user, and can be found on the Deleted Events page:
+
+   ```
+   C:\xampp\mysql\bin\mysql.exe -u root ceb_system < sql\2026-10-27_deleted_events.sql
+   ```
+
+   The host-PC schema update adds those audit fields and `transformers.lt_feeders`
+   in one rerunnable, additive file, based on the supplied host database dump:
+
+   ```
+   C:\xampp\mysql\bin\mysql.exe -u root ceb_system < sql\2026-10-28_host_pc_schema_update.sql
+   ```
+
+   And the event delete requests — one new table, so a deletion by ES, DEU,
+   DEA or DEO waits for Administrator, CE or EE. Without it those four roles
+   cannot ask for a deletion; nothing else is affected:
+
+   ```
+   C:\xampp\mysql\bin\mysql.exe -u root ceb_system < sql\2026-11-30_event_delete_requests.sql
+   ```
+
+   And the Control Panel — two new tables, and two new columns on `tasks`.
+   Without it every setting keeps its default:
+
+   ```
+   C:\xampp\mysql\bin\mysql.exe -u root ceb_system < sql\2026-11-30_control_panel.sql
+   ```
+
    (On 8 October the office database itself was brought up to date with all
    of the above and loaded on both PCs, so a dump taken after that date
-   already has everything and needs none of these steps.)
+   already has everything up to then; run the host-PC schema update if these
+   columns are missing.)
 
 4. Sign in once to check.
 

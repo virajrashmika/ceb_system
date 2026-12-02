@@ -8,13 +8,119 @@
 
    Anyone signed in may read it. The Edit and Delete links are shown only to
    the roles that require_staff.php lets through, so a worker sees the record
-   without being offered buttons that would refuse them.
+   without being offered buttons that would refuse them. Delete permanently
+   is for Administrator, CE and EE only.
    --------------------------------------------------------------------------- */
 include 'auth.php';
 include 'db.php';
 include_once 'functions.php';
 
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$permanentDeleteMessage = '';
+$permanentDeleteError = false;
+
+if (!isset($_SESSION['event_delete_csrf'])) {
+    $_SESSION['event_delete_csrf'] = bin2hex(random_bytes(32));
+}
+
+/* Open one event for editing after its time is over, or close it again. */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['edit_unlock'])) {
+    if (!roleIsAdmin(currentRole()) || !controlPanelReady($conn)
+        || !isset($_POST['csrf_token']) || !is_string($_POST['csrf_token'])
+        || !hash_equals($_SESSION['event_delete_csrf'], $_POST['csrf_token'])) {
+        http_response_code(403);
+        $permanentDeleteMessage = 'Nothing was changed. Reload the page and try again.';
+        $permanentDeleteError = true;
+    } else {
+        $opening = ($_POST['edit_unlock'] === 'open');
+        setEventUnlock($conn, $id, $opening ? setting('edit_limit_minutes') : 0);
+        logChanges($conn, 'task', $id,
+            array('Editing' => $opening ? 'Closed' : 'Open'),
+            array('Editing' => $opening
+                ? 'Opened for ' . durationText(setting('edit_limit_minutes')) : 'Closed'),
+            (int)$_SESSION['user_id']);
+        header("Location: event.php?id=" . $id);
+        exit;
+    }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['permanently_delete'])) {
+    if (!roleCanApproveEventDelete(currentRole())) {
+        http_response_code(403);
+        $permanentDeleteMessage = 'Access denied. Only Administrator, CE and EE can permanently delete events.';
+        $permanentDeleteError = true;
+    } elseif (!isset($_POST['csrf_token'])
+        || !is_string($_POST['csrf_token'])
+        || !hash_equals($_SESSION['event_delete_csrf'], $_POST['csrf_token'])) {
+        http_response_code(403);
+        $permanentDeleteMessage = 'This confirmation expired. Reload the page and try again.';
+        $permanentDeleteError = true;
+    } else {
+        try {
+            $conn->begin_transaction();
+
+            $lock = $conn->prepare(
+                "SELECT task_id FROM tasks WHERE task_id = ? AND is_deleted = 1 FOR UPDATE"
+            );
+            $lock->bind_param("i", $id);
+            $lock->execute();
+            $found = $lock->get_result()->fetch_assoc();
+            $lock->close();
+
+            if (!$found) {
+                $conn->rollback();
+                $permanentDeleteMessage = 'This deleted event no longer exists.';
+                $permanentDeleteError = true;
+            } else {
+                foreach (array(
+                    'task_abc_cables',
+                    'task_load_feeders',
+                    'task_load_info',
+                    'task_subtype_links',
+                    'task_transformers'
+                ) as $childTable) {
+                    $deleteChildren = $conn->prepare(
+                        "DELETE FROM " . $childTable . " WHERE task_id = ?"
+                    );
+                    $deleteChildren->bind_param("i", $id);
+                    $deleteChildren->execute();
+                    $deleteChildren->close();
+                }
+
+                $deleteHistory = $conn->prepare(
+                    "DELETE FROM change_log WHERE record_type = 'task' AND record_id = ?"
+                );
+                $deleteHistory->bind_param("i", $id);
+                $deleteHistory->execute();
+                $deleteHistory->close();
+
+                $deleteEvent = $conn->prepare(
+                    "DELETE FROM tasks WHERE task_id = ? AND is_deleted = 1"
+                );
+                $deleteEvent->bind_param("i", $id);
+                $deleteEvent->execute();
+                $removed = ($deleteEvent->affected_rows === 1);
+                $deleteEvent->close();
+
+                if (!$removed) {
+                    $conn->rollback();
+                    $permanentDeleteMessage = 'This event could not be permanently deleted. No event data was removed.';
+                    $permanentDeleteError = true;
+                } else {
+                    $conn->commit();
+                    $_SESSION['event_delete_csrf'] = bin2hex(random_bytes(32));
+                    header("Location: deleted_events.php?permanently_deleted=1");
+                    exit;
+                }
+            }
+        } catch (mysqli_sql_exception $e) {
+            $conn->rollback();
+            error_log('Permanent event deletion failed for task ' . $id . ': ' . $e->getMessage());
+            $permanentDeleteMessage = 'Permanent deletion failed. No event data was removed. Please try again or contact the administrator.';
+            $permanentDeleteError = true;
+        }
+    }
+}
 
 $stmt = $conn->prepare(
     "SELECT t.*,
@@ -26,6 +132,7 @@ $stmt = $conn->prepare(
             s.status_name, s.description AS status_desc,
             au.full_name AS assigned_name,
             cu.full_name AS created_name,
+            du.full_name AS deleted_by_name,
             (SELECT GROUP_CONCAT(st.subtype_name
                                  ORDER BY st.subtype_id SEPARATOR ', ')
                FROM task_subtype_links l
@@ -39,7 +146,8 @@ $stmt = $conn->prepare(
      LEFT JOIN statuses s      ON t.status_id = s.status_id
      LEFT JOIN users au        ON t.assigned_to = au.user_id
      LEFT JOIN users cu        ON t.created_by = cu.user_id
-     WHERE t.task_id = ? AND t.is_deleted = 0"
+     LEFT JOIN users du        ON t.deleted_by = du.user_id
+     WHERE t.task_id = ?"
 );
 $stmt->bind_param("i", $id);
 $stmt->execute();
@@ -71,10 +179,23 @@ $allowed = taskAllowedFields($conn, (int)$ev['type_id'], $ticked);
 $abcGrid = loadAbcGrid($conn, $id);
 $loadRdg = loadLoadReading($conn, $id);
 
-/* Edit and Delete are offered only to the roles that could use them.
+/* Edit and Delete are offered only for active events and to roles that could use them.
    require_staff.php on those pages is what actually enforces it; this
    only decides whether the buttons are drawn. */
-$mayEdit = roleCan(currentRole(), 'events');
+$isDeleted = (int)$ev['is_deleted'] === 1;
+$mayManageEvents = roleCan(currentRole(), 'events');
+$mayEdit = !$isDeleted && $mayManageEvents;
+$mayApproveDelete = roleCanApproveEventDelete(currentRole());
+$mayDeleteNow     = roleMayDeleteEventNow($conn, currentRole(), $id);
+
+/* Closed for editing by the Control Panel's rules? An administrator is never
+   closed out, and is shown instead how the event stands for the staff. */
+$editLock = eventEditLock($conn, $id, roleIsAdmin(currentRole()) ? 'es' : currentRole());
+if ($editLock['locked'] && !roleIsAdmin(currentRole())) { $mayEdit = false; }
+
+// The latest delete request, if there is one: waiting, rejected or approved.
+$delReq     = latestEventDeleteRequest($conn, $id);
+$delWaiting = ($delReq && $delReq['status'] === 'pending' && !$isDeleted);
 
 $badgeMap = array(
     'Pending'   => 'badge-pending',
@@ -114,6 +235,60 @@ include 'header.php';
 ?>
 
 <div class="panel">
+    <?php if ($permanentDeleteMessage !== '') { ?>
+        <div class="message <?php echo $permanentDeleteError ? 'message-error' : 'message-success'; ?>">
+            <?php echo htmlspecialchars($permanentDeleteMessage); ?>
+        </div>
+    <?php } ?>
+    <?php if (!$isDeleted && isset($_GET['restored'])) { ?>
+        <div class="message message-success">Event restored. It is back in the register.</div>
+    <?php } ?>
+    <?php if ($delWaiting) { ?>
+        <div class="message message-info">
+            <strong><?php echo isset($_GET['delete_requested'])
+                ? 'Delete request sent.' : 'Delete request waiting.'; ?></strong>
+            <?php echo htmlspecialchars((string)$delReq['requested_name']); ?> asked to delete this event on
+            <?php echo date('d M Y, h:i A', strtotime($delReq['requested_at'])); ?>.
+            It stays in the register until an Administrator, CE or EE approves.
+            <?php if ($mayApproveDelete) { ?>
+                <a href="event_delete_requests.php">Review the request</a>
+            <?php } ?>
+            <?php if ($mayManageEvents) { ?>
+                <br><strong>Reason:</strong> <?php echo nl2br(htmlspecialchars($delReq['reason'])); ?>
+            <?php } ?>
+        </div>
+    <?php } elseif (!$isDeleted && $delReq && $delReq['status'] === 'rejected'
+                    && (int)$delReq['requested_by'] === (int)$_SESSION['user_id']) { ?>
+        <div class="message message-info">
+            <strong>Your delete request was rejected</strong>
+            by <?php echo htmlspecialchars((string)$delReq['decided_name']); ?> on
+            <?php echo date('d M Y, h:i A', strtotime($delReq['decided_at'])); ?>.
+            <?php if (trim((string)$delReq['decision_note']) !== '') { ?>
+                <br><strong>Note:</strong> <?php echo htmlspecialchars($delReq['decision_note']); ?>
+            <?php } ?>
+        </div>
+    <?php } ?>
+    <?php if ($isDeleted) { ?>
+        <div class="message message-error">
+            <strong>DELETED EVENT</strong>
+        
+            <?php if (!empty($ev['deleted_at'])) { ?>
+                Deleted on <?php echo date('d M Y, h:i A', strtotime($ev['deleted_at'])); ?>.
+            <?php } ?>
+            <?php if (!empty($ev['deleted_by_name'])) { ?>
+                By <?php echo htmlspecialchars($ev['deleted_by_name']); ?>.
+            <?php } ?>
+            <?php if ($delReq && $delReq['status'] === 'approved'
+                      && (int)$delReq['requested_by'] === (int)$ev['deleted_by']
+                      && (int)$delReq['decided_by'] !== (int)$ev['deleted_by']) { ?>
+                Approved by <?php echo htmlspecialchars((string)$delReq['decided_name']); ?>.
+            <?php } ?>
+            <br><strong>Reason:</strong>
+            <?php echo trim((string)$ev['deleted_reason']) !== ''
+                ? nl2br(htmlspecialchars($ev['deleted_reason']))
+                : "<span class='field-hint'>Not recorded for this older deletion.</span>"; ?>
+        </div>
+    <?php } ?>
     <div class="panel-head">
         <h2>Event Details</h2>
         <span class="panel-note">
@@ -228,10 +403,60 @@ include 'header.php';
             ?>
 
     <div class="panel-body">
+        <?php if (!$isDeleted && $mayManageEvents && ($editLock['locked'] || $editLock['until'])) { ?>
+            <p class="edit-window">
+            <?php if (!roleIsAdmin(currentRole())) {
+                      echo $editLock['locked']
+                         ? htmlspecialchars($editLock['reason'])
+                         : 'You can edit this event until <strong>'
+                           . date('d M Y, h:i A', strtotime($editLock['until'])) . '</strong>.';
+                  } else {
+                      echo $editLock['locked']
+                         ? 'ES, DEU, DEA and DEO can no longer edit this event.'
+                         : 'ES, DEU, DEA and DEO can edit this event until <strong>'
+                           . date('d M Y, h:i A', strtotime($editLock['until'])) . '</strong>'
+                           . ($editLock['unlocked'] ? ' (opened by an administrator).' : '.');
+                  } ?>
+            </p>
+        <?php } ?>
         <?php if ($mayEdit) { ?>
             <a href="edit_task.php?id=<?php echo $id; ?>" class="btn">Edit this event</a>
             <span class="action-sep">|</span>
-            <a href="delete_task.php?id=<?php echo $id; ?>" class="action-link delete">Delete</a>
+        <?php } ?>
+        <?php if (!$isDeleted && $mayManageEvents && (!$delWaiting || $mayApproveDelete)) { ?>
+            <a href="delete_task.php?id=<?php echo $id; ?>" class="btn delete"><?php
+                echo $mayDeleteNow ? 'Delete' : 'Request delete'; ?></a>
+            <span class="action-sep">|</span>
+        <?php } ?>
+        <?php if (!$isDeleted && roleIsAdmin(currentRole())
+                  && ($editLock['locked'] || $editLock['unlocked'])) { ?>
+            <form method="post" action="event.php?id=<?php echo $id; ?>" class="inline-form">
+                <input type="hidden" name="csrf_token"
+                       value="<?php echo htmlspecialchars($_SESSION['event_delete_csrf']); ?>">
+                <button type="submit" name="edit_unlock" class="btn btn-secondary"
+                        value="<?php echo $editLock['locked'] ? 'open' : 'close'; ?>"><?php
+                    echo $editLock['locked']
+                        ? 'Allow editing for ' . durationText(setting('edit_limit_minutes'))
+                        : 'Close editing now'; ?></button>
+            </form>
+            <span class="action-sep">|</span>
+        <?php } ?>
+        <?php if ($isDeleted && $mayApproveDelete) { ?>
+            <form method="post" action="deleted_events.php" class="inline-form"
+                  onsubmit="return confirm('Restore this event to the register?');">
+                <input type="hidden" name="csrf_token"
+                       value="<?php echo htmlspecialchars($_SESSION['event_delete_csrf']); ?>">
+                <input type="hidden" name="restore_id" value="<?php echo $id; ?>">
+                <button type="submit" class="btn">Restore</button>
+            </form>
+            <span class="action-sep">|</span>
+            <form method="post" action="event.php?id=<?php echo $id; ?>" style="display:inline;"
+                  onsubmit="return confirm('Permanently delete this event and its linked records? This cannot be undone.');">
+                <input type="hidden" name="permanently_delete" value="1">
+                <input type="hidden" name="csrf_token"
+                       value="<?php echo htmlspecialchars($_SESSION['event_delete_csrf']); ?>">
+                <button type="submit" class="btn delete">Delete permanently</button>
+            </form>
             <span class="action-sep">|</span>
         <?php } ?>
         <a href="tasks.php" class="action-link">Back to events</a>

@@ -20,6 +20,7 @@ if (!isset($activeNav)) { $activeNav = 'home'; }
 $userName = isset($_SESSION['full_name']) ? $_SESSION['full_name'] : '';
 $userRole = isset($_SESSION['role'])      ? $_SESSION['role']      : '';
 $currentFile = basename($_SERVER['PHP_SELF']);
+$esHomePage = !empty($esHomePage);
 
 // ---- back button ----------------------------------------------------
 // A page asks for one with:  $showBack = true;
@@ -63,7 +64,7 @@ if (!isset($pageSearch)) { $pageSearch = null; }
 // ---- light / dark switch ---------------------------------------------
 // Home only. The choice is kept in the browser and read back before the
 // page is drawn, so it holds everywhere else without a button on screen.
-$showTheme = ($currentFile === 'index.php');
+$showTheme = ($currentFile === 'index.php' && !$esHomePage);
 
 $backLink = $backFallback;
 
@@ -104,7 +105,7 @@ if (roleCanDeleteTransformer($userRole)) {
 $nav = array(
     'home'         => array('Home', 'index.php', null,
         '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>'),
-    'csc'          => array('CSC',  'csc.php', null,
+    'csc'          => array('Analysis',  'csc.php', null,
         '<path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M10 21v-5h4v5"/>'),
     'transformers' => array('Transformers', 'transformers.php',
                       $txSubs ? $txSubs : null,
@@ -120,6 +121,12 @@ $nav = array(
 if (roleIsAdmin($userRole)) {
     $nav['admin'] = array('Admin', 'admin.php', null,
         '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 12 0v2"/>');
+
+    // The number beside it: event deletions waiting to be approved. A few
+    // pages draw this header without a database connection and get none.
+    if (isset($conn) && $conn instanceof mysqli) {
+        $nav['admin'][4] = pendingEventDeleteCount($conn);
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -137,10 +144,10 @@ if (roleIsAdmin($userRole)) {
 })();
 </script>
 
-<link rel="stylesheet" href="style.css?v=94">
-<link rel="icon" type="image/png" href="images/ceb-logo.png">
+<link rel="stylesheet" href="style.css?v=107">
+<link rel="icon" type="image/png" href="images/ceb-logo1.png">
 </head>
-<body>
+<body<?php echo $esHomePage ? ' class="es-role-home"' : ''; ?>>
 
 <?php /* Slow-drifting colour behind the glass. Without something moving back
          there, a blurred panel has nothing to refract and just looks grey. */ ?>
@@ -313,10 +320,11 @@ if (mustChangePassword() && $currentFile !== 'login.php') { ?>
 </script>
 <?php } ?>
 
+<?php if (!$esHomePage) { ?>
 <div class="sidebar">
     <div class="sidebar-brand">
-    <img src="images/ceb-logo.png" alt="CEB" class="brand-logo">
-    <span class="brand-name">CEB System</span>
+    <img src="images/ceb-logo1.png" alt="CEB" class="brand-logo">
+    <span class="brand-name">EDL Substation System</span>
     <span class="brand-sub">Uva Province</span>
 </div>
 
@@ -357,6 +365,9 @@ if (mustChangePassword() && $currentFile !== 'login.php') { ?>
     </svg>
     <?php } ?>
     <span><?php echo $item[0]; ?></span>
+    <?php if (!empty($item[4])) { ?>
+    <span class="nav-badge" title="Event deletions waiting for approval"><?php echo (int)$item[4]; ?></span>
+    <?php } ?>
 </a></li>
 
 <?php   if (isset($item[2])) {
@@ -388,18 +399,46 @@ if (mustChangePassword() && $currentFile !== 'login.php') { ?>
     </div>
 <?php } ?>
 </div>
+<?php } ?>
 
-<div class="main">
+<div class="main<?php echo $esHomePage ? ' es-main' : ''; ?>">
+<?php if ($esHomePage) { ?>
+    <header class="es-topbar">
+        <a class="es-brand" href="index.php" aria-label="CEB System home">
+            <img src="images/ceb-logo1.png" alt="">
+            <span class="es-brand-copy">
+                <strong>EDL Substation System</strong>
+                <small>CEB · Uva Province</small>
+            </span>
+        </a>
+        <div class="es-top-actions">
+            <button type="button" class="es-theme-toggle" id="theme-toggle"
+                    aria-label="Toggle light and dark themes">
+                <svg class="es-sun-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4"/>
+                    <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l-1.42-1.42m11.3-11.3 1.42-1.42"/>
+                </svg>
+                <svg class="es-moon-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z"/>
+                </svg>
+            </button>
+            <div class="es-profile-pill">
+                <span class="es-profile-copy">
+                    <strong><?php echo htmlspecialchars($userName, ENT_QUOTES, 'UTF-8'); ?></strong>
+                    <small><?php echo htmlspecialchars(roleLabel($userRole), ENT_QUOTES, 'UTF-8'); ?></small>
+                </span>
+                <a class="es-logout" href="logout.php">Logout</a>
+            </div>
+        </div>
+    </header>
+<?php } else { ?>
     <div class="page-head">
         <div class="page-head-main">
         <h1>
             <svg class="heading-bulb" viewBox="0 0 24 24" fill="none"
                  stroke="currentColor" stroke-width="1.7"
                  stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9.5 18h5"></path>
-                <path d="M10 21h4"></path>
-                <path d="M12 2.5a6 6 0 0 0-3.6 10.8c.6.45.95 1.1 1.05 1.8l.05.4h5l.05-.4c.1-.7.45-1.35 1.05-1.8A6 6 0 0 0 12 2.5z"></path>
-                <path d="M12 8v4.5"></path>
+                <path d="M13 2 4 14h7l-1 8 10-12h-7l1-8Z"></path>
             </svg>
             <?php echo htmlspecialchars($pageTitle); ?>
         </h1>
@@ -492,5 +531,16 @@ if (mustChangePassword() && $currentFile !== 'login.php') { ?>
         </div>
 <?php } ?>
     </div>
+<?php } ?>
 
-    <div class="content">
+    <div class="content<?php echo $esHomePage ? ' es-content' : ''; ?>">
+<?php if (setting('notice_on') && setting('notice_text') !== '') { ?>
+        <div class="message message-info site-notice"><strong>Notice:</strong>
+            <?php echo nl2br(htmlspecialchars(setting('notice_text'))); ?></div>
+<?php } ?>
+<?php if (setting('read_only') && $userName !== '') { ?>
+        <div class="message message-error site-notice"><strong>Read-only mode.</strong>
+            <?php echo roleIsAdmin($userRole)
+                ? 'Only Administrator, CE and EE can change records. Turn it off on the <a href="control_panel.php">Control Panel</a>.'
+                : 'You can look up records, but nothing can be changed right now.'; ?></div>
+<?php } ?>

@@ -9,6 +9,25 @@ $message = "";
 $isError = true;
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
+/* Closed for editing? The rules are on the Control Panel. Asked before the
+   form is shown and again, here, before anything is saved. */
+$editLock = eventEditLock($conn,
+    ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['task_id'])) ? (int)$_POST['task_id'] : $id,
+    currentRole());
+
+if ($editLock['locked']) {
+    http_response_code(403);
+    $pageTitle = "Editing Closed";
+    $activeNav = "tasks";
+    include 'header.php';
+    echo "<div class='message message-error'><strong>Editing closed.</strong> "
+       . htmlspecialchars($editLock['reason'])
+       . ($_SERVER["REQUEST_METHOD"] == "POST" ? " Your changes were not saved." : "") . "</div>"
+       . "<p><a href='event.php?id=" . ($id ?: (int)($_POST['task_id'] ?? 0)) . "' class='btn'>Back to event</a></p>";
+    include 'footer.php';
+    exit;
+}
+
 /* Transformer T2 to T5, checked before anything else is saved. Choosing
    the same transformer twice stops the whole save, with the boxes left as
    they were typed so the mistake can be seen and put right. */
@@ -37,6 +56,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     list($postedExtraTx, $extraTxError) = extraTransformersFromPost(
         $conn, $_POST, $mRow ? (int)$mRow['transformer_id'] : 0, $linkedIds);
+
+    // Load Sharing: exactly as many transformers as the form said.
+    if ($extraTxError === '') {
+        $extraTxError = txCountError($conn, (int)$_POST['type_id'], $_POST, $postedExtraTx);
+    }
 
     if ($extraTxError !== '') { $message = $extraTxError; }
 
@@ -388,6 +412,11 @@ if ($postedExtraTx !== null && $saveStopped) {
     foreach ($extraTxNow as $x) { $extraTxShown[] = (int)$x['id']; }
 }
 
+// Load Sharing: the number as typed after a stopped save, otherwise the
+// transformers the event carries (at least two).
+$txCountShown = ($postedExtraTx !== null && $saveStopped && txCountFromPost($_POST))
+              ? txCountFromPost($_POST) : max(2, count($extraTxShown) + 1);
+
 $extraTxList = array();
 $listed      = array();
 $lq = $conn->prepare("SELECT tx.transformer_id, tx.transformer_code, tx.substation_name, tx.capacity_kva
@@ -510,6 +539,11 @@ include 'header.php';
     </div>
 <?php } ?>
 
+<?php if ($editLock['until']) { ?>
+    <div class="message message-info">You can edit this event until
+        <strong><?php echo date('d M Y, h:i A', strtotime($editLock['until'])); ?></strong>.</div>
+<?php } ?>
+
 <div class="panel">
     <div class="panel-head">
         <h2>Event Details</h2>
@@ -523,7 +557,7 @@ include 'header.php';
         </span>
     </div>
     <div class="panel-body">
-        <form method="post">
+        <form method="post" onsubmit="return confirm('Are you sure you want to save these changes?');">
             <input type="hidden" name="task_id" value="<?php echo $task['task_id']; ?>">
 
             <div class="form-grid">
@@ -589,6 +623,7 @@ include 'header.php';
                             <span class="field-hint">Set this once the work type has been decided.</span>
                         <?php } ?>
                     </div>
+                    <?php renderTxCountRow($conn, $txCountShown); ?>
                 </div>
                 <div class="form-col last">
                     <div class="form-row">

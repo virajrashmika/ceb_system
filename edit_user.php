@@ -132,7 +132,7 @@ $user = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
 if (!$user) {
-    die("User not found. <a href='admin.php'>Back to Administration</a>");
+    die("User not found. <a href='manage_users.php'>Back to User Management</a>");
 }
 
 $isSelf = ($user['user_id'] == $_SESSION['user_id']);
@@ -153,7 +153,7 @@ include 'header.php';
     <div class="message message-info">
         <strong>This account is deactivated.</strong>
         It can still be edited, but the person cannot sign in until it is reactivated
-        from the <a href="admin.php">Administration</a> page.
+        from the <a href="manage_users.php">User Management</a> page.
     </div>
 <?php } ?>
 
@@ -218,11 +218,11 @@ include 'header.php';
                     <input type="hidden" name="role" value="<?php echo htmlspecialchars($user['role']); ?>">
                     <span class="field-hint">You cannot change your own role. Another administrator must do it.</span>
                 <?php } else { ?>
-                    <span class="field-hint">CE, EE, ES, DEU, DEA and DEO may add, edit and
-                        delete transformers, CSCs and events. Draughtsman may change the
-                        transformer register only &mdash; not events, not CSCs. Guest and
-                        Clerk can read the register and nothing more. Administrators can
-                        also manage accounts and work-type codes.</span>
+                    <span class="field-hint">ES, DEU, DEA and DEO may add and edit transformers and events;
+                        deleting an event may need approval. Draughtsman may change the transformer
+                        register only &mdash; not events. Guest, Clerk and CC can read the
+                        register and nothing more. Administrator, CE and EE can also manage
+                        accounts and CSCs, and delete events or approve a deletion.</span>
                 <?php } ?>
             </div>
 
@@ -253,7 +253,7 @@ include 'header.php';
 
             <div class="form-actions">
                 <button type="submit" class="btn">Save Changes</button>
-                <a href="admin.php" class="action-link cancel-link">Back to Administration</a>
+                <a href="manage_users.php" class="action-link cancel-link">Back to User Management</a>
             </div>
         </form>
     </div>

@@ -84,9 +84,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 }
 $showBack     = true;
-$backFallback = 'csc.php';    // transformers.php / tasks.php / index.php
+$backFallback = 'manage_csc.php';
 $pageTitle = "Add CSC";
-$activeNav = "csc";
+$activeNav = "admin";
 include 'header.php';
 ?>
 
@@ -141,7 +141,7 @@ include 'header.php';
 
             <div class="form-actions">
                 <button type="submit" class="btn">Save</button>
-                <a href="csc.php" class="action-link cancel-link">Cancel</a>
+                <a href="manage_csc.php" class="action-link cancel-link">Cancel</a>
             </div>
         </form>
     </div>

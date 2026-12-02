@@ -1,6 +1,8 @@
 <?php
 /* Shared helper functions for the CEB System. */
 
+include_once __DIR__ . '/settings.php';   // the Control Panel's settings and rules
+
 /* ===========================================================================
    Who is who.
 
@@ -19,8 +21,8 @@
 function userRoles() {
     return array(
         'admin' => array('label' => 'Administrator', 'rank' => 'admin'),
-        'ce'    => array('label' => 'CE',            'rank' => 'staff'),
-        'ee'    => array('label' => 'EE',            'rank' => 'staff'),
+        'ce'    => array('label' => 'CE',            'rank' => 'admin'),
+        'ee'    => array('label' => 'EE',            'rank' => 'admin'),    
         'es'    => array('label' => 'ES',            'rank' => 'staff'),
         'deu'   => array('label' => 'DEU',           'rank' => 'staff'),
         'dea'   => array('label' => 'DEA',           'rank' => 'staff'),
@@ -97,7 +99,7 @@ function roleIsAdmin($role) {
 
 
 /**
- * May add, edit and delete records — transformers, CSCs and events.
+ * May add, edit and delete records — transformers and events.
  * An administrator can do everything a staff member can.
  */
 function roleIsStaff($role) {
@@ -135,10 +137,13 @@ function startingPassword() {
  *
  * The rules, in order:
  *
- *   An administrator may do everything.
+ *   An administrator may do everything. CE and EE rank as administrators.
+ *   The CSC list is for administrators only, so every other role is refused
+ *     'csc' here and is never shown Add, Edit or Delete CSC.
  *   A read-only role may do nothing, whatever the area.
- *   A staff role with no 'can' list may do everything. That is deliberate:
- *     CE, EE, ES, DEU, DEA and DEO were trusted with the whole register
+ *   While the Control Panel's read-only mode is on, staff may do nothing either.
+ *   A staff role with no 'can' list may do everything else. That is deliberate:
+ *     ES, DEU, DEA and DEO were trusted with the whole register
  *     before areas existed and are trusted with it still, so adding this
  *     took nothing away from anybody.
  *   A staff role with a 'can' list may do only what is on it.
@@ -149,6 +154,8 @@ function roleCan($role, $area) {
 
     if ($rank === 'admin')  { return true; }
     if ($rank !== 'staff')  { return false; }
+    if ($area === 'csc')    { return false; }
+    if (setting('read_only')) { return false; }
 
     $all = userRoles();
     $key = strtolower(trim((string)$role));
@@ -167,28 +174,301 @@ function roleCan($role, $area) {
  * alone, so every other role — administrator included — is refused.
  */
 function roleCanDeleteTransformer($role) {
-    return strtolower(trim((string)$role)) === 'dm';
+    return strtolower(trim((string)$role)) === 'dm' && !setting('read_only');
+}
+
+
+/**
+ * May this role delete an event outright, approve somebody else's deletion,
+ * and remove a deleted event for good?
+ *
+ * Administrators only — Administrator, CE and EE. ES, DEU, DEA and DEO may
+ * ask for a deletion (roleCan($role, 'events')), and an administrator decides.
+ */
+function roleCanApproveEventDelete($role) {
+    return roleIsAdmin($role);
+}
+
+
+/* ===========================================================================
+   Event delete requests.
+
+   A row in event_delete_requests is one staff member's request to delete one
+   event (see sql/2026-11-30_event_delete_requests.sql). The event stays in
+   the register while its request is pending. At most one request per event
+   is pending: every function here locks the event's own row first, so two
+   people pressing the button together cannot both get in.
+   =========================================================================== */
+
+/** Is the table there yet? Asked once per page load. */
+function eventDeleteRequestsReady(mysqli $conn) {
+
+    static $ready = null;
+    if ($ready === null) {
+        $res = $conn->query("SELECT COUNT(*) AS n FROM information_schema.tables
+                             WHERE table_schema = DATABASE()
+                               AND table_name = 'event_delete_requests'");
+        $ready = ((int)$res->fetch_assoc()['n'] === 1);
+    }
+    return $ready;
+}
+
+
+/** How many requests are waiting — the number on the Admin notification. */
+function pendingEventDeleteCount(mysqli $conn) {
+    if (!eventDeleteRequestsReady($conn)) { return 0; }
+    return (int)$conn->query("SELECT COUNT(*) AS n FROM event_delete_requests
+                              WHERE status = 'pending'")->fetch_assoc()['n'];
+}
+
+
+/** The latest request for one event with the names on it, or null. */
+function latestEventDeleteRequest(mysqli $conn, int $taskId) {
+
+    if (!eventDeleteRequestsReady($conn)) { return null; }
+
+    $st = $conn->prepare(
+        "SELECT r.*, ru.full_name AS requested_name, du.full_name AS decided_name
+         FROM event_delete_requests r
+         LEFT JOIN users ru ON r.requested_by = ru.user_id
+         LEFT JOIN users du ON r.decided_by   = du.user_id
+         WHERE r.task_id = ?
+         ORDER BY r.delete_request_id DESC LIMIT 1"
+    );
+    $st->bind_param("i", $taskId);
+    $st->execute();
+    $row = $st->get_result()->fetch_assoc();
+    $st->close();
+
+    return $row ?: null;
+}
+
+
+/** Lock an event's row and return it, or null. Call inside a transaction. */
+function lockEvent(mysqli $conn, int $taskId) {
+    $st = $conn->prepare("SELECT task_id, is_deleted FROM tasks WHERE task_id = ? FOR UPDATE");
+    $st->bind_param("i", $taskId);
+    $st->execute();
+    $row = $st->get_result()->fetch_assoc();
+    $st->close();
+    return $row ?: null;
+}
+
+
+/** Mark an event deleted. Call inside a transaction, after lockEvent(). */
+function markEventDeleted(mysqli $conn, int $taskId, string $reason, int $userId) {
+    $st = $conn->prepare(
+        "UPDATE tasks
+         SET is_deleted = 1, deleted_reason = ?, deleted_at = NOW(), deleted_by = ?
+         WHERE task_id = ? AND is_deleted = 0"
+    );
+    $st->bind_param("sii", $reason, $userId, $taskId);
+    $st->execute();
+    $st->close();
+}
+
+
+/**
+ * An administrator deletes an event at once. A request already waiting for
+ * it is answered by the same stroke, so it does not stay on the list.
+ *
+ * Returns array(true, '') or array(false, message).
+ */
+function deleteEventNow(mysqli $conn, int $taskId, string $reason, int $userId) {
+
+    $ready = eventDeleteRequestsReady($conn);
+    $conn->begin_transaction();
+
+    try {
+        $ev = lockEvent($conn, $taskId);
+        if (!$ev || (int)$ev['is_deleted'] === 1) {
+            $conn->rollback();
+            return array(false, "This event was already deleted. You can find it in Deleted Events.");
+        }
+
+        markEventDeleted($conn, $taskId, $reason, $userId);
+
+        if ($ready) {
+            $st = $conn->prepare("UPDATE event_delete_requests
+                                  SET status = 'approved', decided_by = ?, decided_at = NOW()
+                                  WHERE task_id = ? AND status = 'pending'");
+            $st->bind_param("ii", $userId, $taskId);
+            $st->execute();
+            $st->close();
+        }
+
+        $conn->commit();
+        return array(true, '');
+
+    } catch (mysqli_sql_exception $e) {
+        $conn->rollback();
+        throw $e;
+    }
+}
+
+
+/**
+ * Put a deleted event back in the register, exactly as it was. Who deleted
+ * it, when and why goes into the edit history, because the event's own
+ * deletion fields are cleared.
+ *
+ * Returns array(true, '') or array(false, message).
+ */
+function restoreEvent(mysqli $conn, int $taskId, int $userId) {
+
+    $conn->begin_transaction();
+
+    try {
+        $ev = lockEvent($conn, $taskId);
+        if (!$ev || (int)$ev['is_deleted'] !== 1) {
+            $conn->rollback();
+            return array(false, $ev ? "That event is already in the register."
+                                    : "That event no longer exists. It may have been permanently deleted.");
+        }
+
+        $st = $conn->prepare("SELECT t.deleted_reason, t.deleted_at, u.full_name
+                              FROM tasks t LEFT JOIN users u ON t.deleted_by = u.user_id
+                              WHERE t.task_id = ?");
+        $st->bind_param("i", $taskId);
+        $st->execute();
+        $was = $st->get_result()->fetch_assoc();
+        $st->close();
+
+        $st = $conn->prepare("UPDATE tasks
+                              SET is_deleted = 0, deleted_reason = NULL,
+                                  deleted_at = NULL, deleted_by = NULL
+                              WHERE task_id = ?");
+        $st->bind_param("i", $taskId);
+        $st->execute();
+        $st->close();
+
+        $old = 'Deleted'
+             . ($was['deleted_at'] ? ' ' . date('d M Y', strtotime($was['deleted_at'])) : '')
+             . ($was['full_name']  ? ' by ' . $was['full_name'] : '')
+             . (trim((string)$was['deleted_reason']) !== '' ? ': ' . trim($was['deleted_reason']) : '');
+        logChanges($conn, 'task', $taskId,
+                   array('Deletion' => mb_substr($old, 0, 255, 'UTF-8')),
+                   array('Deletion' => 'Restored'), $userId);
+
+        $conn->commit();
+        return array(true, '');
+
+    } catch (mysqli_sql_exception $e) {
+        $conn->rollback();
+        throw $e;
+    }
+}
+
+
+/**
+ * A staff member asks for an event to be deleted. Nothing is deleted.
+ *
+ * Returns array(true, '') or array(false, message).
+ */
+function requestEventDeletion(mysqli $conn, int $taskId, string $reason, int $userId) {
+
+    if (!eventDeleteRequestsReady($conn)) {
+        return array(false, "Delete requests are not set up yet. Please tell the administrator.");
+    }
+
+    $conn->begin_transaction();
+
+    try {
+        $ev = lockEvent($conn, $taskId);
+        if (!$ev || (int)$ev['is_deleted'] === 1) {
+            $conn->rollback();
+            return array(false, "This event was already deleted. You can find it in Deleted Events.");
+        }
+
+        $latest = latestEventDeleteRequest($conn, $taskId);
+        if ($latest && $latest['status'] === 'pending') {
+            $conn->rollback();
+            return array(false, "A delete request for this event is already waiting for approval.");
+        }
+
+        $st = $conn->prepare("INSERT INTO event_delete_requests
+                                  (task_id, reason, requested_by, requested_at)
+                              VALUES (?, ?, ?, NOW())");
+        $st->bind_param("isi", $taskId, $reason, $userId);
+        $st->execute();
+        $st->close();
+
+        $conn->commit();
+        return array(true, '');
+
+    } catch (mysqli_sql_exception $e) {
+        $conn->rollback();
+        throw $e;
+    }
+}
+
+
+/**
+ * An administrator approves or rejects a waiting request. Approving marks
+ * the event deleted, in the name and with the reason of whoever asked.
+ *
+ * Returns array(true, message) or array(false, message).
+ */
+function decideEventDeletion(mysqli $conn, int $requestId, bool $approve, int $userId, string $note) {
+
+    $gone = array(false, "That request has already been decided.");
+    if (!eventDeleteRequestsReady($conn)) { return $gone; }
+
+    $conn->begin_transaction();
+
+    try {
+        $st = $conn->prepare("SELECT task_id, reason, requested_by FROM event_delete_requests
+                              WHERE delete_request_id = ?");
+        $st->bind_param("i", $requestId);
+        $st->execute();
+        $req = $st->get_result()->fetch_assoc();
+        $st->close();
+
+        // The event first, then the request: the order every function uses.
+        $ev = $req ? lockEvent($conn, (int)$req['task_id']) : null;
+        if (!$ev) {
+            $conn->rollback();
+            return $gone;
+        }
+
+        $status  = $approve ? 'approved' : 'rejected';
+        $noteVal = ($note !== '') ? $note : null;
+        $st = $conn->prepare("UPDATE event_delete_requests
+                              SET status = ?, decided_by = ?, decided_at = NOW(), decision_note = ?
+                              WHERE delete_request_id = ? AND status = 'pending'");
+        $st->bind_param("sisi", $status, $userId, $noteVal, $requestId);
+        $st->execute();
+        $changed = ($st->affected_rows === 1);
+        $st->close();
+
+        if (!$changed) {
+            $conn->rollback();
+            return $gone;
+        }
+
+        if ($approve) {
+            markEventDeleted($conn, (int)$req['task_id'], $req['reason'], (int)$req['requested_by']);
+        }
+
+        $conn->commit();
+        return array(true, $approve ? "Approved. The event was moved to Deleted Events."
+                                    : "Rejected. The event stays in the register.");
+
+    } catch (mysqli_sql_exception $e) {
+        $conn->rollback();
+        throw $e;
+    }
 }
 
 
 /* ===========================================================================
    Who an event may be assigned to.
 
-   Six ES, by user_id, in the order the office gave them. Not every ES:
-   W.K.C. Wijesundara and the shared "Electricity Supreintendent" account
-   hold the role too but are not on the list. Held by id, not name, because
-   the names on the accounts are spelt differently from the office's list
-   ("Mr. P.G. Ajith Thushara").
+   Chosen on the Control Panel. Until somebody changes it, the six ES the
+   office gave — see settingDefs().
    =========================================================================== */
 function eventAssigneeIds() {
-    return array(
-        7,    // D.L.H.M. Rathnalal
-        8,    // B.S.C. Sarathchandra
-        9,    // P.G. Ajith Thushara
-        10,   // M.M.A.N. Premalal
-        11,   // J.M.C.K. Jayasinghe
-        12,   // Imesh Dissanayake
-    );
+    return setting('event_assignees');
 }
 
 /**
@@ -1563,7 +1843,7 @@ const LR_FEEDERS = 7;
 
 /** The two feeder tables, as the sheet heads them. 1 = with solar. */
 function lrSides() {
-    return array(1 => 'With Solar Load Reading', 0 => 'Without Solar Load Reading');
+    return array(1 => 'With Solar Load Reading(day)', 0 => 'Without Solar Load Reading(night)');
 }
 
 /** Short names for the two tables, for the change log and error messages. */
@@ -2941,14 +3221,100 @@ function saveExtraTransformers(mysqli $conn, int $taskId, array $ids) {
 }
 
 
+/* ---------------------------------------------------------------------------
+   Load Sharing: how many transformers.
+
+   A Load Sharing job moves load between two or more transformers, so for
+   that work type the form asks how many — 2 to maxEventTransformers() — and
+   shows exactly that many transformer boxes, every one of them required.
+   The number is not stored: it is simply T1 plus the T2 to T5 saved in
+   task_transformers.
+   --------------------------------------------------------------------------- */
+
+/** The work types that ask for the number of transformers (Load Sharing). */
+function txCountTypeIds(mysqli $conn) {
+
+    static $ids = null;
+    if ($ids === null) {
+        $ids = array();
+        $res = $conn->query("SELECT type_id FROM task_types WHERE type_code = 'LSH'");
+        while ($r = $res->fetch_assoc()) { $ids[] = (int)$r['type_id']; }
+    }
+    return $ids;
+}
+
+
+/** The number of transformers chosen on the form, or 0 when there is none. */
+function txCountFromPost(array $post) {
+
+    $n = (isset($post['tx_count']) && is_scalar($post['tx_count'])) ? (int)$post['tx_count'] : 0;
+    return ($n >= 2 && $n <= maxEventTransformers()) ? $n : 0;
+}
+
+
+/**
+ * For a Load Sharing event: are exactly as many transformers chosen as the
+ * form said? $extraIds is T2 onwards, as extraTransformersFromPost() read
+ * them. Returns an error message, or '' when all is well or the work type
+ * does not ask.
+ */
+function txCountError(mysqli $conn, int $typeId, array $post, array $extraIds) {
+
+    if (!in_array($typeId, txCountTypeIds($conn), true)) { return ''; }
+
+    $have = count($extraIds) + 1;
+    $want = txCountFromPost($post);
+    if ($want === 0) { $want = max(2, $have); }
+
+    if ($have < $want) {
+        return "Load Sharing is set to " . $want . " transformers, but only " . $have
+             . ($have === 1 ? " is" : " are") . " chosen. Please choose a transformer in every box.";
+    }
+    if ($have > $want) {
+        return "Load Sharing is set to " . $want . " transformers, but " . $have
+             . " are chosen. Please change the number of transformers.";
+    }
+    return '';
+}
+
+
+/**
+ * The "Number of Transformers" box, printed under Work Type. Hidden until a
+ * Load Sharing work type is chosen; extraTxInit() shows it and then shows
+ * that many transformer boxes.
+ */
+function renderTxCountRow(mysqli $conn, int $count) {
+
+    $types = array_map('strval', txCountTypeIds($conn));
+    if (!$types) { return; }
+
+    $count = ($count >= 2 && $count <= maxEventTransformers()) ? $count : 2;
+
+    echo "<div class='form-row' id='tx-count-row' style='display:none'"
+       .   " data-types='" . htmlspecialchars(json_encode($types), ENT_QUOTES) . "'>"
+       .   "<label for='tx-count'>Number of Transformers <span class='req'>*</span></label>"
+       .   "<select id='tx-count' name='tx_count'>";
+    for ($n = 2; $n <= maxEventTransformers(); $n++) {
+        echo "<option value='" . $n . "'" . ($n === $count ? " selected" : "") . ">"
+           . $n . " transformers</option>";
+    }
+    echo   "</select>"
+       .   "<span class='field-hint'>How many transformers share the load."
+       .   " Choose each one under Transformer T1.</span>"
+       . "</div>";
+}
+
+
 /**
  * The Transformer T2 to T5 boxes, for the Add and Edit Event forms.
  *
  * Every box is drawn; the script hides the empty ones and shows one more
  * each time the + beside Transformer T1 is pressed, so an ordinary one-
  * transformer event looks exactly as it did. They are printed inside the
- * same column as T1, so they line up underneath it. The options themselves
- * are filled in by the script, from the same list as Transformer T1.
+ * same column as T1, so they line up underneath it. (Two to a line, across
+ * both columns, was tried and turned down: the office wants every
+ * transformer on the one side.) The options themselves are filled in by
+ * the script, from the same list as Transformer T1.
  *
  * $chosen is the ids to show selected, in order (after a failed save, or
  * the ones an event already carries).
@@ -2961,7 +3327,8 @@ function renderExtraTransformerRows(array $chosen) {
         $n   = $i + 2;
         $val = isset($chosen[$i]) ? (int)$chosen[$i] : 0;
         echo "<div class='form-row extra-tx-row'>"
-           .   "<label for='tx" . $n . "'>Transformer T" . $n . "</label>"
+           .   "<label for='tx" . $n . "'>Transformer T" . $n
+           .     " <span class='req extra-tx-req' style='display:none'>*</span></label>"
            .   "<div class='tx-line'>"
            .     "<select id='tx" . $n . "' name='extra_tx[]' class='extra-tx-select'"
            .       " data-chosen='" . $val . "'>"
@@ -3001,6 +3368,8 @@ function renderExtraTransformerAddButton() {
  *   extraTxFill(list)  - refill every extra box from a list of
  *                        {id, code, kva}; keeps whatever each box had chosen.
  *   extraTxInit()      - hide the empty boxes and wire up Add and Remove.
+ *                        For Load Sharing, the Number of Transformers box
+ *                        decides instead how many boxes are shown.
  *
  * Printed inside a <script> block that the page already has open.
  */
@@ -3033,12 +3402,50 @@ function extraTxFill(list) {
         // From here on the box itself holds the answer.
         sel.setAttribute('data-chosen', sel.value || '0');
     }
+    extraTxHideTaken();
+}
+
+/* A transformer can be on an event only once, so each T2 to T5 list leaves
+   out the transformer chosen as T1 and the ones chosen in the other boxes.
+   (Edit Event needs no T1 rule: T1 cannot change there, and its list never
+   offers it.) Disabled as well as hidden, for browsers that ignore hidden
+   on an option. */
+function extraTxHideTaken() {
+    var t1   = document.querySelector('select#tx');
+    var sels = document.querySelectorAll('.extra-tx-select');
+    var main = t1 ? t1.value : '';
+
+    var taken = {};
+    if (main !== '') { taken[main] = true; }
+    for (var s = 0; s < sels.length; s++) {
+        if (sels[s].value !== '') { taken[sels[s].value] = true; }
+    }
+
+    for (var b = 0; b < sels.length; b++) {
+        var opts = sels[b].options;
+        for (var i = 0; i < opts.length; i++) {
+            var v   = opts[i].value;
+            var off = (v !== '' && v !== sels[b].value && taken[v] === true);
+            opts[i].hidden   = off;
+            opts[i].disabled = off;
+        }
+    }
 }
 
 function extraTxInit() {
     var rows   = document.querySelectorAll('.extra-tx-row');
     var addBtn = document.getElementById('extra-tx-add');
     if (!addBtn) { return; }
+
+    var typeSel    = document.getElementById('type');
+    var countRow   = document.getElementById('tx-count-row');
+    var countSel   = document.getElementById('tx-count');
+    var countTypes = countRow ? JSON.parse(countRow.getAttribute('data-types') || '[]') : [];
+
+    // Is the chosen work type one that asks how many (Load Sharing)?
+    function counted() {
+        return !!(countRow && countSel && typeSel && countTypes.indexOf(typeSel.value) !== -1);
+    }
 
     // With all five in use the + stays where it is but cannot be pressed,
     // so T1's box does not jump sideways.
@@ -3050,16 +3457,75 @@ function extraTxInit() {
         addBtn.disabled = (hidden === 0);
     }
 
+    /* Load Sharing: the number decides which boxes are shown, each one is
+       required, and + and x step aside. Any other work type: back to the
+       usual + and x, with the boxes nobody filled in put away. */
+    var wasOn = false;
+    function applyCount() {
+        var on   = counted();
+        var want = on ? parseInt(countSel.value, 10) - 1 : 0;
+
+        if (countRow) { countRow.style.display = on ? '' : 'none'; }
+        addBtn.style.visibility = on ? 'hidden' : '';
+
+        for (var i = 0; i < rows.length; i++) {
+            var sel = rows[i].querySelector('select');
+            var del = rows[i].querySelector('.extra-tx-remove');
+            rows[i].querySelector('.extra-tx-req').style.display = on ? '' : 'none';
+            if (on) {
+                var show = (i < want);
+                rows[i].style.display = show ? '' : 'none';
+                if (!show) { sel.value = ''; }
+                sel.required = show;
+                del.style.visibility = 'hidden';
+            } else {
+                sel.required = false;
+                del.style.visibility = '';
+                if (wasOn && sel.value === '') { rows[i].style.display = 'none'; }
+            }
+        }
+        wasOn = on;
+        refresh();
+    }
+
     for (var i = 0; i < rows.length; i++) {
         var sel = rows[i].querySelector('select');
         var has = (sel.getAttribute('data-chosen') || '0') !== '0';
         rows[i].style.display = has ? '' : 'none';
 
+        /* Taking one off moves the ones after it up a place, and puts away
+           the last box instead. The boxes then always fill T2, T3, T4 in
+           order, so none is left standing alone on the wrong side. */
         rows[i].querySelector('.extra-tx-remove').addEventListener('click', function () {
-            var row = this.closest('.extra-tx-row');
-            row.querySelector('select').value = '';
-            row.style.display = 'none';
+            var row  = this.closest('.extra-tx-row');
+            var from = Array.prototype.indexOf.call(rows, row);
+            var last = from;
+            for (var j = from + 1; j < rows.length; j++) {
+                if (rows[j].style.display === 'none') { break; }
+                last = j;
+            }
+            for (var k = from; k < last; k++) {
+                rows[k].querySelector('select').value = rows[k + 1].querySelector('select').value;
+            }
+            rows[last].querySelector('select').value = '';
+            rows[last].style.display = 'none';
+            extraTxHideTaken();
             refresh();
+        });
+
+        sel.addEventListener('change', extraTxHideTaken);
+    }
+
+    /* Choosing as T1 a transformer that is already in a T2 to T5 box takes
+       it out of that box, so it is never on the event twice. */
+    var t1 = document.querySelector('select#tx');
+    if (t1) {
+        t1.addEventListener('change', function () {
+            for (var i = 0; i < rows.length; i++) {
+                var s = rows[i].querySelector('select');
+                if (t1.value !== '' && s.value === t1.value) { s.value = ''; }
+            }
+            extraTxHideTaken();
         });
     }
 
@@ -3074,6 +3540,11 @@ function extraTxInit() {
         refresh();
     });
 
-    refresh();
+    if (typeSel)  { typeSel.addEventListener('change', applyCount); }
+    if (countSel) { countSel.addEventListener('change', applyCount); }
+
+    applyCount();
+    // T1's own list is filled after the boxes, so ask again now.
+    extraTxHideTaken();
 }
 <?php }

@@ -178,6 +178,7 @@ include 'header.php';
                                                   FROM csc
                                                   LEFT JOIN areas ON csc.area_id = areas.area_id
                                                   WHERE csc.is_deleted = 0
+                                                     OR csc.csc_id = " . (int)$tx['csc_id'] . "
                                                   ORDER BY areas.area_name, csc.csc_name");
                             while ($c = $cscs->fetch_assoc()) {
                                 $sel = ($c['csc_id'] == $tx['csc_id']) ? " selected" : "";

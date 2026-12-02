@@ -51,6 +51,9 @@ $res = $conn->query("SELECT s.status_id, s.status_name, COUNT(t.task_id) AS n
 while ($r = $res->fetch_assoc()) {
     $counts[] = $r;
 }
+$deletedCount = (int)$conn->query(
+    "SELECT COUNT(*) AS n FROM tasks WHERE is_deleted = 1"
+)->fetch_assoc()['n'];
 ?>
 
 <div class="stats">
@@ -64,6 +67,11 @@ while ($r = $res->fetch_assoc()) {
         <span class="stat-value"><?php echo $c['n']; ?></span>
     </a>
 <?php } ?>
+    <a class="stat stat-link stat-alert" href="deleted_events.php<?php
+        echo $q !== '' ? '?q=' . urlencode($q) : ''; ?>">
+        <span class="stat-label">Deleted</span>
+        <span class="stat-value"><?php echo $deletedCount; ?></span>
+    </a>
 </div>
 
 <div class="panel">

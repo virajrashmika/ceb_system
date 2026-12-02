@@ -10,6 +10,7 @@
    can never drift apart. Signed-in users only: the counts describe the whole
    register and are nobody else's business.
    --------------------------------------------------------------------------- */
+$countsAsActivity = false;   // a timer asks for this, not a person
 include 'auth.php';
 include 'db.php';
 include_once 'functions.php';

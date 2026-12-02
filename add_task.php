@@ -27,6 +27,31 @@ $formDate   = "";
 $formCost   = "";
 $formCap    = 0;
 $formExtraTx = array();   // Transformer T2 to T5
+$formTxCount = 2;         // Load Sharing: how many transformers
+
+/* When Add Event is opened from a transformer, start with that transformer
+   and its CSC selected. Only active transformers under an active CSC qualify. */
+if ($_SERVER["REQUEST_METHOD"] !== "POST"
+    && isset($_GET['transformer_id']) && !is_array($_GET['transformer_id'])) {
+    $prefillTransformerId = (int)$_GET['transformer_id'];
+    if ($prefillTransformerId > 0) {
+        $stmt = $conn->prepare(
+            "SELECT tx.transformer_id, tx.csc_id
+             FROM transformers tx
+             JOIN csc ON csc.csc_id = tx.csc_id AND csc.is_deleted = 0
+             WHERE tx.transformer_id = ? AND " . txActiveSql('tx')
+        );
+        $stmt->bind_param("i", $prefillTransformerId);
+        $stmt->execute();
+        $prefill = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        if ($prefill) {
+            $formTx  = (int)$prefill['transformer_id'];
+            $formCsc = (int)$prefill['csc_id'];
+        }
+    }
+}
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
@@ -72,6 +97,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     list($extraTx, $extraTxError) = extraTransformersFromPost($conn, $_POST, $transformer_id);
     $formExtraTx = $extraTx;
 
+    // Load Sharing: exactly as many transformers as the form said.
+    $formTxCount  = txCountFromPost($_POST) ?: 2;
+    $txCountError = ($extraTxError === '')
+                  ? txCountError($conn, $type_id, $_POST, $extraTx) : '';
+
     // The Load Reading sheet, checked before anything is saved. A bad box
     // stops the save with the form left as typed. Only a work type that asks
     // for the sheet is checked — any other type ignores it altogether.
@@ -85,6 +115,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $message = "Please choose a transformer.";
     } elseif ($extraTxError !== '') {
         $message = $extraTxError;
+    } elseif ($txCountError !== '') {
+        $message = $txCountError;
     } elseif ($lrErrors) {
         $message = lrErrorMessage($lrErrors);
     } else {
@@ -255,6 +287,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 $formCap  = 0;
                 $formSubs = array();
                 $formExtraTx = array();
+                $formTxCount = 2;
 
             } catch (mysqli_sql_exception $e) {
                 $message = "Error: " . $e->getMessage();
@@ -412,6 +445,7 @@ while ($ci = $ciRes->fetch_assoc()) {
                             ?>
                         </select>
                     </div>
+                    <?php renderTxCountRow($conn, $formTxCount); ?>
                 </div>
                 <div class="form-col last">
                     <div class="form-row">

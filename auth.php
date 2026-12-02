@@ -1,5 +1,5 @@
 <?php
-session_start();
+include_once 'session.php';   // starts the session
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
@@ -7,18 +7,25 @@ if (!isset($_SESSION['user_id'])) {
     
 }
 // ---- session timeout ----
-$timeoutMinutes = 30;   // use 1 while testing
+// The limit is on the Control Panel. Somebody not signed in never gets
+// this far, so a stranger costs no database connection.
+include_once 'functions.php';
+include_once 'db.php';
 
-if (isset($_SESSION['last_activity'])) {
-    $idleSeconds = time() - $_SESSION['last_activity'];
-    if ($idleSeconds > $timeoutMinutes * 600) {
-        session_unset();
-        session_destroy();
-        header('Location: login.php?timeout=1');
-        exit;
-    }
+$endReason = sessionEndReason($conn);
+if ($endReason !== '') {
+    session_unset();
+    session_destroy();
+    header('Location: login.php?timeout=1');
+    exit;
 }
-$_SESSION['last_activity'] = time();
+
+/* A page that refreshes itself is not somebody at work. stats_api.php is
+   asked every half minute by an open Analysis page; it sets this to false,
+   or that page would hold the session open for ever. */
+if (!isset($countsAsActivity) || $countsAsActivity) {
+    $_SESSION['last_activity'] = time();
+}
 // ---- end session timeout ----
 
 /* ---------------------------------------------------------------------------
@@ -41,8 +48,6 @@ $_SESSION['last_activity'] = time();
    on the list because it never includes this file, so signing out always
    works.
    --------------------------------------------------------------------------- */
-include_once 'functions.php';
-
 if (mustChangePassword()) {
 
     $openWhileLocked = array('index.php', 'change_password.php', 'stats_api.php');

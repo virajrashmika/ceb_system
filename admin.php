@@ -1,227 +1,246 @@
 <?php
 include 'auth.php';
 include 'require_admin.php';
+
 include 'db.php';
 
-$message = "";
-$isError = true;
+$userName = isset($_SESSION['full_name']) ? $_SESSION['full_name'] : '';
+$userRole = isset($_SESSION['role']) ? roleLabel($_SESSION['role']) : '';
+$escape = function ($value) {
+    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+};
 
-/* The roles a new account may be given. One list, in functions.php, so
-   this form and edit_user.php can never drift apart. */
-$roleLabels = assignableRoles();
+$pendingDeletes = pendingEventDeleteCount($conn);
 
-if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['action']) && $_POST['action'] === 'add_user') {
-
-    $fullName = trim($_POST['full_name']);
-    $username = strtolower(trim($_POST['username']));
-    $password = $_POST['password'];
-
-    /* The role must be one this form offers. Anything else — a hand-made
-       POST — falls back to Guest, which can read and nothing more. */
-    $role = isset($roleLabels[$_POST['role']]) ? $_POST['role'] : 'guest';
-
-    /* Left blank means the standard starting password. That is the normal
-       way to add somebody: the administrator does not invent a password,
-       because the person is made to replace it at their first sign-in
-       anyway. A password typed in by hand still has to be a real one. */
-    $usedStarting = ($password === "");
-    if ($usedStarting) { $password = startingPassword(); }
-
-    if ($fullName == "" || $username == "") {
-        $message = "Please fill in both the name and the username.";
-    } elseif (!$usedStarting && strlen($password) < 8) {
-        $message = "Password must be at least 8 characters.";
-    } else {
-        try {
-            $hash = password_hash($password, PASSWORD_DEFAULT);
-
-            /* must_change_password is 1 for every new account. The password
-               typed above is read out to the person, so it is a way in and
-               not a secret; the system makes them replace it before it shows
-               them anything. The column defaults to 1 anyway — it is written
-               out here so the rule is visible where the account is made. */
-            $stmt = $conn->prepare("INSERT INTO users (username, password, full_name, role, must_change_password)
-                                    VALUES (?, ?, ?, ?, 1)");
-            $stmt->bind_param("ssss", $username, $hash, $fullName, $role);
-            $stmt->execute();
-            $stmt->close();
-
-            $message = $fullName . " was added as a " . $roleLabels[$role] . ". "
-                     . "Tell them to sign in as \"" . $username . "\" with "
-                     . ($usedStarting
-                        ? "the standard starting password (" . startingPassword() . ")"
-                        : "the password you typed")
-                     . " — the system will then ask them to set their own.";
-            $isError = false;
-
-        } catch (mysqli_sql_exception $e) {
-            if ($e->getCode() == 1062) {
-                $message = "That username is already taken.";
-            } else {
-                $message = "Error: " . $e->getMessage();
-            }
-        }
-    }
-}
-$showBack     = true;
-$backFallback = 'csc.php';    // transformers.php / tasks.php / index.php
-$pageTitle = "Administration";
-$pageDesc  = "System users and the value lists used across the province.";
-$activeNav = "admin";
-include 'header.php';
-
-// How many active admins are there? Used to protect the last one.
-$adminCount = $conn->query("SELECT COUNT(*) AS n FROM users
-                            WHERE role = 'admin' AND is_deleted = 0")->fetch_assoc()['n'];
+$tools = array(
+    array(
+        'title' => 'Control Panel',
+        'description' => 'Switch rules on or off and set time limits.',
+        'label' => 'System settings',
+        'href' => 'control_panel.php',
+        'icon' => '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'
+    ),
+    array(
+        'title' => 'User Management',
+        'description' => 'Add users, manage roles and account access.',
+        'label' => 'People & access',
+        'href' => 'manage_users.php',
+        'icon' => '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>'
+    ),
+    array(
+        'title' => 'Add Transformer',
+        'description' => 'Register a transformer in the network.',
+        'label' => 'Network assets',
+        'href' => 'add_transformer.php',
+        'icon' => '<path d="M12 2v6"/><path d="M8 8h8l-2 6h-4z"/><path d="M12 14v8"/><path d="M8 22h8"/>'
+    ),
+    array(
+        'title' => 'CSC Management',
+        'description' => 'Add, edit or delete a CSC.',
+        'label' => 'Service centres',
+        'href' => 'manage_csc.php',
+        'icon' => '<path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M10 21v-5h4v5"/><path d="M9 9h.01M15 9h.01"/>'
+    ),
+    array(
+        'title' => 'Add Event',
+        'description' => 'Create a work event for the register.',
+        'label' => 'Work planning',
+        'href' => 'add_task.php',
+        'icon' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M12 14v5M9.5 16.5h5"/>'
+    ),
+    array(
+        'title' => 'Delete Requests',
+        'description' => 'Approve or reject event deletions.',
+        'label' => 'Waiting for approval',
+        'href' => 'event_delete_requests.php',
+        'count' => $pendingDeletes,
+        'icon' => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21h4"/>'
+    ),
+    array(
+        'title' => 'Deleted Events',
+        'description' => 'Review events marked as deleted.',
+        'label' => 'Event register',
+        'href' => 'deleted_events.php',
+        'icon' => '<path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>'
+    ),
+    array(
+        'title' => 'Deleted Transformers',
+        'description' => 'Review or restore removed transformers.',
+        'label' => 'Network assets',
+        'href' => 'deleted_transformers.php',
+        'icon' => '<path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>'
+    ),
+    array(
+        'title' => 'Recent Activity',
+        'description' => 'See the latest changes across the register.',
+        'label' => 'Edit history',
+        'href' => 'history.php',
+        'icon' => '<path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>'
+    ),
+);
 ?>
-
-<div class="message message-info">
-    <strong>Administrator access.</strong>
-    Only admin accounts can open this page. Deactivating a user does not remove
-    the events they created or were assigned.
-</div>
-
-<?php if ($message != "") { ?>
-    <div class="message <?php echo $isError ? 'message-error' : 'message-success'; ?>">
-        <?php echo htmlspecialchars($message); ?>
-    </div>
-<?php } ?>
-
-<div class="panel">
-    <div class="panel-head">
-        <h2>Users</h2>
-        <span class="panel-note"><?php echo $adminCount; ?> active administrator(s)</span>
-    </div>
-
-    <div class="table-wrap">
-        <table class="data">
-            <thead>
-                <tr>
-                    <th>Full Name</th>
-                    <th>Username</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-            <?php
-            $users = $conn->query("SELECT user_id, username, full_name, role, is_deleted,
-                                          must_change_password
-                                   FROM users ORDER BY is_deleted, full_name");
-
-            while ($u = $users->fetch_assoc()) {
-
-                $uid      = $u['user_id'];
-                $inactive = ($u['is_deleted'] == 1);
-                $isSelf   = ($uid == $_SESSION['user_id']);
-
-                /* Colour by what the role can do, not by its name, so a
-                   role added later is coloured right without touching this. */
-                $rank = roleRank($u['role']);
-                $roleBadge = ($rank === 'admin') ? 'badge-progress'
-                           : (($rank === 'staff') ? 'badge-maintenance' : 'badge-pending');
-
-                $roleShort = roleLabel($u['role']);
-                $roleFull  = $roleShort . ' \u2014 '
-                           . (($rank === 'admin') ? 'accounts, codes and all records'
-                              : (($rank === 'staff') ? 'may add, edit and delete records'
-                                                    : 'may read the register only'));
-
-                echo "<tr" . ($inactive ? " class='row-inactive'" : "") . ">";
-                echo "<td>" . htmlspecialchars($u['full_name']);
-                if ($isSelf) { echo " <span class='field-hint'>(you)</span>"; }
-                echo "</td>";
-                echo "<td class='code-cell'>" . htmlspecialchars($u['username']) . "</td>";
-                echo "<td><span class='badge " . $roleBadge . "' title='"
-                   . htmlspecialchars($roleFull) . "'>"
-                   . htmlspecialchars($roleShort) . "</span></td>";
-                /* An account still carrying the flag has never been signed
-                   into, or was signed into and abandoned at the password
-                   page. Worth seeing at a glance: it means the password the
-                   administrator read out still opens the account. */
-                echo "<td>" . ($inactive ? "Deactivated" : "Active");
-                if (!$inactive && $u['must_change_password'] == 1) {
-                    echo " <span class='field-hint' title='They have not set their own password yet."
-                       . " Until they do, they see nothing but the password page.'>&mdash; starting password</span>";
-                }
-                echo "</td>";
-
-                echo "<td class='actions'>";
-                echo "<a href='edit_user.php?id=$uid' class='action-link'>Edit</a>";
-
-                if ($inactive) {
-                    echo "<span class='action-sep'>|</span>";
-                    echo "<a href='toggle_user.php?id=$uid' class='action-link'>Reactivate</a>";
-                } elseif ($isSelf) {
-                    echo "<span class='action-sep'>|</span>";
-                    echo "<span class='field-hint'>cannot deactivate yourself</span>";
-                } elseif ($u['role'] === 'admin' && $adminCount <= 1) {
-                    echo "<span class='action-sep'>|</span>";
-                    echo "<span class='field-hint'>last administrator</span>";
-                } else {
-                    echo "<span class='action-sep'>|</span>";
-                    echo "<a href='toggle_user.php?id=$uid' class='action-link delete'>Deactivate</a>";
-                }
-
-                echo "</td>";
-                echo "</tr>";
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin Panel — CEB System</title>
+    <link rel="icon" type="image/png" href="images/ceb-logo1.png">
+    <link rel="stylesheet" href="admin.css?v=4">
+    <script>
+    (function () {
+        try {
+            if (localStorage.getItem('ceb-theme') === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
             }
-            ?>
-            </tbody>
-        </table>
-    </div>
-</div>
+        } catch (error) {
+            // The dashboard remains usable when browser storage is disabled.
+        }
+    })();
+    </script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="index.php" aria-label="CEB System home">
+            <img src="images/ceb-logo1.png" alt="">
+            <span class="brand-copy">
+                <strong>EDL Substation System</strong>
+                <small>CEB · Uva Province</small>
+            </span>
+        </a>
 
-<div class="panel">
-    <div class="panel-head"><h2>Add User</h2></div>
-    <div class="panel-body">
-        <form method="post">
-            <input type="hidden" name="action" value="add_user">
-
-            <div class="form-row">
-                <label for="fn">Full Name <span class="req">*</span></label>
-                <input type="text" id="fn" name="full_name">
+        <div class="top-actions">
+            <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode">
+                <svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+                <svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z"/></svg>
+            </button>
+            <div class="profile-pill">
+                <span class="profile-copy">
+                    <strong><?php echo $escape($userName); ?></strong>
+                    <small><?php echo $escape($userRole); ?></small>
+                </span>
+                <a class="logout-link" href="logout.php">Logout</a>
             </div>
+            <button type="button" class="menu-toggle" id="menu-toggle"
+                    aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+        <nav class="mobile-menu" id="mobile-menu" aria-label="Quick links">
+            <a href="index.php">Home</a>
+            <a href="manage_users.php">User Management</a>
+            <a href="logout.php">Logout</a>
+        </nav>
+    </header>
 
-            <div class="form-row">
-                <label for="un">Username <span class="req">*</span></label>
-                <input type="text" id="un" name="username">
-                <span class="field-hint">First initial and surname, lower case. Must be unique.</span>
+    <main class="dashboard">
+        <section class="intro" aria-labelledby="page-title">
+            <div>
+                <p class="eyebrow">Admin Panel</p>
+           
             </div>
+            <?php if ($pendingDeletes > 0) { ?>
+            <a class="admin-notice" href="event_delete_requests.php">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21h4"/></svg>
+                <span><strong><?php echo $pendingDeletes; ?></strong>
+                    <?php echo $pendingDeletes === 1
+                        ? 'event deletion is waiting for your approval'
+                        : 'event deletions are waiting for your approval'; ?></span>
+                <span class="admin-notice-go">Review</span>
+            </a>
+            <?php } ?>
+            <?php if (setting('read_only')) { ?>
+            <a class="admin-notice" href="control_panel.php">
+                <span><strong>Read-only mode is on</strong></span>
+                <span class="admin-notice-go">Change</span>
+            </a>
+            <?php } ?>
+            <span class="access-badge">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5c0 5 3.2 8.3 7.5 10 4.3-1.7 7.5-5 7.5-10V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>
+                Admin access only
+            </span>
+        </section>
 
-            <div class="form-row">
-                <label for="pw">Starting Password</label>
-                <input type="password" id="pw" name="password"
-                       placeholder="<?php echo htmlspecialchars(startingPassword()); ?>">
-                <span class="field-hint">Leave this blank to use the standard starting password,
-                    <strong><?php echo htmlspecialchars(startingPassword()); ?></strong>. It is only a
-                    way in: the first time they sign in, the system asks them to set their own and
-                    shows them nothing else until they do. To give this one person a different
-                    starting password instead, type one of at least 8 characters.</span>
+        <section class="tools-section" aria-labelledby="tools-heading">
+            <div class="section-heading">
+                <h2 id="tools-heading">Administration</h2>
+                <span id="tool-count"><?php echo count($tools); ?> management tools</span>
             </div>
-
-            <div class="form-row">
-                <label for="rl">Role <span class="req">*</span></label>
-                <select id="rl" name="role">
-                <?php foreach ($roleLabels as $code => $label) { ?>
-                    <option value="<?php echo htmlspecialchars($code); ?>"<?php
-                        echo ($code === 'guest' ? ' selected' : ''); ?>><?php
-                        echo htmlspecialchars($label); ?></option>
+            <div class="tool-grid" id="tool-grid">
+                <?php foreach ($tools as $tool) { ?>
+                <a class="tool-card" href="<?php echo $escape($tool['href']); ?>">
+                    <span class="tool-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><?php echo $tool['icon']; ?></svg>
+                    </span>
+                    <?php if (!empty($tool['count'])) { ?>
+                    <span class="tool-badge"><?php echo (int)$tool['count']; ?></span>
+                    <?php } ?>
+                    <svg class="card-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                    <h3><?php echo $escape($tool['title']); ?></h3>
+                    <p><?php echo $escape($tool['description']); ?></p>
+                    <small><?php echo $escape($tool['label']); ?></small>
+                </a>
                 <?php } ?>
-                </select>
-                <span class="field-hint">CE, EE, ES, DEU, DEA and DEO may add, edit and delete
-                    transformers, CSCs and events. Draughtsman may change the transformer
-                    register only &mdash; not events, not CSCs. Guest and Clerk can read the
-                    register and nothing more. Administrators can also manage accounts and
-                    work-type codes.</span>
             </div>
+        </section>
 
-            <div class="form-actions">
-                <button type="submit" class="btn">Submit</button>
-            </div>
-        </form>
-    </div>
-</div>
+    </main>
 
-<?php include 'footer.php'; ?>
+    <footer class="page-footer">
+        <span>&copy; 2026 Ceylon Electricity Board</span>
+        <span>Internal system · Uva Province, Sri Lanka</span>
+    </footer>
+
+    <script>
+    (function () {
+        var themeToggle = document.getElementById('theme-toggle');
+        var menuToggle = document.getElementById('menu-toggle');
+        var mobileMenu = document.getElementById('mobile-menu');
+
+        themeToggle.setAttribute('aria-label',
+            document.documentElement.getAttribute('data-theme') === 'dark'
+                ? 'Switch to light mode' : 'Switch to dark mode');
+
+        themeToggle.addEventListener('click', function () {
+            var root = document.documentElement;
+            var isDark = root.getAttribute('data-theme') === 'dark';
+            try {
+                if (isDark) {
+                    root.removeAttribute('data-theme');
+                    localStorage.setItem('ceb-theme', 'light');
+                    themeToggle.setAttribute('aria-label', 'Switch to dark mode');
+                } else {
+                    root.setAttribute('data-theme', 'dark');
+                    localStorage.setItem('ceb-theme', 'dark');
+                    themeToggle.setAttribute('aria-label', 'Switch to light mode');
+                }
+            } catch (error) {
+                if (isDark) {
+                    root.removeAttribute('data-theme');
+                    themeToggle.setAttribute('aria-label', 'Switch to dark mode');
+                } else {
+                    root.setAttribute('data-theme', 'dark');
+                    themeToggle.setAttribute('aria-label', 'Switch to light mode');
+                }
+            }
+        });
+
+        menuToggle.addEventListener('click', function () {
+            var isOpen = menuToggle.getAttribute('aria-expanded') === 'true';
+            menuToggle.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+            menuToggle.setAttribute('aria-label', isOpen ? 'Open menu' : 'Close menu');
+            mobileMenu.classList.toggle('is-open', !isOpen);
+        });
+
+        mobileMenu.addEventListener('click', function (event) {
+            if (event.target.tagName === 'A') {
+                menuToggle.setAttribute('aria-expanded', 'false');
+                menuToggle.setAttribute('aria-label', 'Open menu');
+                mobileMenu.classList.remove('is-open');
+            }
+        });
+
+    })();
+    </script>
+</body>
+</html>

@@ -83,16 +83,16 @@ include 'header.php';
            if ($mayEditTx || $mayAddEvent) { ?>
     <div class="panel-body">
         <?php if ($mayEditTx) { ?>
-            <a href="edit_transformer.php?id=<?php echo $id; ?>" class="action-link">Edit transformer</a>
+            <a href="edit_transformer.php?id=<?php echo $id; ?>" class="btn">Edit transformer</a>
         <?php } ?>
         <?php if ($mayEditTx && $mayAddEvent) { ?><span class="action-sep">|</span><?php } ?>
         <?php if ($mayAddEvent) { ?>
-            <a href="add_task.php" class="action-link">Add event</a>
+            <a href="add_task.php?transformer_id=<?php echo $id; ?>" class="action-link">Add event</a>
         <?php } ?>
         <?php if ($mayDeleteTx) { ?>
             <span class="action-sep">|</span>
             <a href="delete_transformer.php?id=<?php echo $id; ?>"
-               class="action-link delete"
+               class="btn delete"
                onclick="return confirm('Remove <?php echo htmlspecialchars($tx['transformer_code']); ?>? It becomes (R)<?php echo htmlspecialchars($tx['transformer_code']); ?>, its events and history are kept, and the S/N is freed for a new transformer.');">Delete transformer</a>
         <?php } ?>
     </div>

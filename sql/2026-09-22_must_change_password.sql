@@ -32,7 +32,7 @@ ALTER TABLE users
    skipped when the column is there, and this one only restates a default, so
    it never touches anybody's data.
 
-   admin.php writes the 1 explicitly as well. This is the safety net for any
+   manage_users.php writes the 1 explicitly as well. This is the safety net for any
    account created some other way — by hand in phpMyAdmin, for instance. */
 ALTER TABLE users
   MODIFY must_change_password TINYINT(4) NOT NULL DEFAULT 1;

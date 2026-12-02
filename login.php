@@ -1,6 +1,7 @@
 <?php
-session_start();
+include_once 'session.php';
 include 'db.php';
+include_once 'functions.php';
 
 $message = "";
 $isError = true;
@@ -31,7 +32,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
            box that asks them to replace the starting password. */
         $_SESSION['must_change_password'] = (int)$user['must_change_password'];
 
-        header("Location: index.php");
+        if ((int)$user['must_change_password'] === 1) {
+            $destination = 'index.php';
+        } elseif (roleIsAdmin($user['role'])) {
+            $destination = 'admin.php';
+        } else {
+            $destination = 'index.php';
+        }
+        header("Location: " . $destination);
         exit;
     } else {
         $message = "Invalid username or password.";

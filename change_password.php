@@ -104,7 +104,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     /* No JavaScript, and it worked: back to the home page rather than
        leaving them on a form they have finished with. */
     if ($done && !empty($_POST['from_gate'])) {
-        header('Location: index.php');
+        $destination = roleIsAdmin(currentRole()) ? 'admin.php' : 'index.php';
+        header('Location: ' . $destination);
         exit;
     }
 }

@@ -11,8 +11,8 @@
      - signed in, but idle too long  -> 401, and the session is ended
      - still on the starting password -> 403, the same lock auth.php keeps
 
-   The idle limit is the one search_api.php uses. Include this first, before
-   db.php, so a stranger never costs a database connection.
+   The idle limit is the one on the Control Panel. A stranger is refused
+   before the database is opened, so it never costs a connection.
    --------------------------------------------------------------------------- */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -21,7 +21,7 @@ header('X-Content-Type-Options: nosniff');
 // A count is only true for the instant it was made.
 header('Cache-Control: no-store, max-age=0');
 
-session_start();
+include_once 'session.php';
 
 function jsonRefuse($status, $message) {
     http_response_code($status);
@@ -33,10 +33,11 @@ if (!isset($_SESSION['user_id'])) {
     jsonRefuse(401, 'Your session has ended. Please sign in again.');
 }
 
-$timeoutMinutes = 30;
+include_once 'functions.php';   // mustChangePassword(), txActiveSql(), settings
+include_once 'db.php';
 
-if (isset($_SESSION['last_activity'])
-    && (time() - $_SESSION['last_activity']) > $timeoutMinutes * 60) {
+$endReason = sessionEndReason($conn);
+if ($endReason !== '') {
 
     session_unset();
     session_destroy();
@@ -44,8 +45,6 @@ if (isset($_SESSION['last_activity'])
 }
 
 $_SESSION['last_activity'] = time();
-
-include_once 'functions.php';   // mustChangePassword(), txActiveSql()
 
 if (mustChangePassword()) {
     jsonRefuse(403, 'Please set your own password before using the register.');

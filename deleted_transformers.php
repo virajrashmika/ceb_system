@@ -7,20 +7,20 @@
    transformer itself is still in `transformers` under its (R) S/N, so its
    events and history open from here.
 
-   Draughtsman only, the same rule as delete_transformer.php, and checked
-   here as well as in the menu, so typing the address gets nobody in.
+   Administrators and Draughtsmen may review and restore these records.
+   Removing transformers remains Draughtsman-only in delete_transformer.php.
    --------------------------------------------------------------------------- */
 include 'auth.php';
 $needArea = 'transformers';
 include 'require_staff.php';
 include 'db.php';
 
-if (!roleCanDeleteTransformer(currentRole())) {
+if (!roleCanDeleteTransformer(currentRole()) && !roleIsAdmin(currentRole())) {
     $pageTitle = "Access Denied";
     $activeNav = "transformers";
     include 'header.php';
     echo "<div class='message message-error'><strong>Access denied.</strong> "
-       . "Only a Draughtsman can see deleted transformers. You are signed in as <strong>"
+       . "Only administrators and Draughtsmen can see deleted transformers. You are signed in as <strong>"
        . htmlspecialchars(roleLabel(currentRole())) . "</strong>.</div>"
        . "<p><a href='transformers.php' class='btn'>Back to Transformers</a></p>";
     include 'footer.php';
@@ -79,7 +79,7 @@ $dash = "<span class='field-hint'>&mdash;</span>";
 <div class="panel">
     <div class="panel-head">
         <h2>Deleted Transformers</h2>
-        <span class="panel-note"><?php echo count($rows); ?> removed &mdash; newest first</span>
+        <span class="panel-note">Newest first</span>
     </div>
 
     <div class="table-wrap">
@@ -104,7 +104,7 @@ $dash = "<span class='field-hint'>&mdash;</span>";
 
             <?php foreach ($rows as $r) {
                     $tid = (int)$r['transformer_id']; ?>
-                <tr data-href="transformer.php?id=<?php echo $tid; ?>">
+                <tr class="deleted-transformer-row" data-href="transformer.php?id=<?php echo $tid; ?>">
                     <td data-label="S/N">
                         <a href="transformer.php?id=<?php echo $tid; ?>" class="code-cell"><?php
                             echo htmlspecialchars($r['removed_code']); ?></a></td>
@@ -127,9 +127,7 @@ $dash = "<span class='field-hint'>&mdash;</span>";
                                                    : "<span class='field-hint'>not recorded</span>"; ?></td>
                     <td>
                         <form method="post" style="margin:0;"
-                              onsubmit="return confirm('Restore <?php
-                                  echo htmlspecialchars($r['removed_code']); ?> as <?php
-                                  echo htmlspecialchars($r['original_code']); ?>?');">
+                              onsubmit="return confirm('Restore <?php echo addslashes(htmlspecialchars($r['removed_code'])); ?> as <?php echo addslashes(htmlspecialchars($r['original_code'])); ?>?');">
                             <input type="hidden" name="restore_id" value="<?php echo $tid; ?>">
                             <button type="submit" class="btn">Restore</button>
                         </form>

@@ -29,7 +29,7 @@ include_once 'functions.php';
 $needArea = isset($needArea) ? $needArea : null;
 
 $mayPass = ($needArea === null)
-         ? roleIsStaff(currentRole())
+         ? (roleIsAdmin(currentRole()) || (roleIsStaff(currentRole()) && !setting('read_only')))
          : roleCan(currentRole(), $needArea);
 
 if (!$mayPass) {
@@ -53,7 +53,9 @@ if (!$mayPass) {
     ?>
     <div class="message message-error">
         <strong>Access denied.</strong>
-        <?php if ($canChangeSomething) { ?>
+        <?php if ($canChangeSomething && setting('read_only')) { ?>
+            The system is in read-only mode right now, so nothing can be changed.
+        <?php } elseif ($canChangeSomething) { ?>
             Your account can change records, but not <?php echo $areaName; ?>.
         <?php } else { ?>
             Your account can read the register but not change it.

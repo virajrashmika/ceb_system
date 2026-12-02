@@ -6,7 +6,8 @@
    header.php or footer.php. index.php calls it in the background while
    the worker types.
 
-   It searches the same six columns as index.php does, so both behave the same.
+   It searches the same transformer fields as index.php, including removed
+   transformers by their current and original S/N.
    --------------------------------------------------------------------------- */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -15,7 +16,7 @@ header('X-Content-Type-Options: nosniff');
 // Nobody reads the register without signing in. auth.php redirects a
 // browser to the login page, which is no use to JavaScript expecting
 // JSON, so the session is checked here instead and the answer is JSON.
-session_start();
+include_once 'session.php';
 
 if (!isset($_SESSION['user_id'])) {
     http_response_code(401);
@@ -30,10 +31,11 @@ if (!isset($_SESSION['user_id'])) {
 
 // The same idle timeout the rest of the system uses. A box left open on
 // a desk overnight must not keep answering questions in the morning.
-$timeoutMinutes = 30;
+include_once 'functions.php';   // txActiveSql(), settings
+include_once 'db.php';
 
-if (isset($_SESSION['last_activity'])
-    && (time() - $_SESSION['last_activity']) > $timeoutMinutes * 60) {
+$endReason = sessionEndReason($conn);
+if ($endReason !== '') {
 
     session_unset();
     session_destroy();
@@ -50,9 +52,6 @@ if (isset($_SESSION['last_activity'])
 // Typing in the search box counts as being at work, the same as opening
 // a page, so the session is kept alive.
 $_SESSION['last_activity'] = time();
-
-include 'db.php';
-include_once 'functions.php';   // txActiveSql()
 
 $keyword = isset($_GET['q']) ? trim($_GET['q']) : '';
 
@@ -97,34 +96,60 @@ $like = '%' . $escaped . '%';
    S/N order as before. The number is compared as a number, so 16, 016 and
    0016 are the same. ctype_digit has already proved $keyword is digits,
    which is what makes it safe to place in the SQL. */
-$orderBy = "t.transformer_code";
+$orderBy = "search_rows.transformer_code";
 if (ctype_digit($keyword) && strlen($keyword) <= 9) {
-    $orderBy = "(t.transformer_code REGEXP '^[A-Z]+ [0-9]+$'
-                 AND CAST(SUBSTRING_INDEX(t.transformer_code, ' ', -1) AS UNSIGNED) = "
-             . (int)$keyword . ") DESC, t.transformer_code";
+    $codeForOrder = "COALESCE(search_rows.original_code, search_rows.transformer_code)";
+    $orderBy = "(" . $codeForOrder . " REGEXP '^[A-Z]+ [0-9]+$'
+                 AND CAST(SUBSTRING_INDEX(" . $codeForOrder . ", ' ', -1) AS UNSIGNED) = "
+             . (int)$keyword . ") DESC, search_rows.transformer_code";
 }
 
 /* Deliberately no event-count subqueries here. The old Search page ran two of
    them per row for its Events column; they are what make that query slow
    and this list does not show the counts. */
-$sql = "SELECT t.transformer_id, t.transformer_code, t.substation_name,
-               t.capacity_kva, t.transformer_type, t.serial_no, t.details,
-               csc.csc_name, csc.csc_code, areas.area_name
-        FROM transformers t
-        LEFT JOIN csc   ON t.csc_id = csc.csc_id
-        LEFT JOIN areas ON csc.area_id = areas.area_id
-        WHERE " . txActiveSql('t') . "
-          AND (t.transformer_code LIKE ?
-            OR t.serial_no        LIKE ?
-            OR t.substation_name  LIKE ?
-            OR t.details          LIKE ?
-            OR csc.csc_name       LIKE ?
-            OR areas.area_name    LIKE ?)
-        ORDER BY " . $orderBy . "
-        LIMIT " . (int)$limit;
+$searchSql = "SELECT t.transformer_id, t.transformer_code, t.substation_name,
+                     t.capacity_kva, t.transformer_type, t.serial_no, t.details,
+                     csc.csc_name, csc.csc_code, areas.area_name,
+                     0 AS is_removed, t.transformer_code AS original_code
+              FROM transformers t
+              LEFT JOIN csc   ON t.csc_id = csc.csc_id
+              LEFT JOIN areas ON csc.area_id = areas.area_id
+              WHERE " . txActiveSql('t') . "
+                AND (t.transformer_code LIKE ?
+                  OR t.serial_no LIKE ?
+                  OR t.substation_name LIKE ?
+                  OR t.details LIKE ?
+                  OR csc.csc_name LIKE ?
+                  OR areas.area_name LIKE ?)
 
-$stmt = $conn->prepare($sql);
-$stmt->bind_param("ssssss", $like, $like, $like, $like, $like, $like);
+              UNION ALL
+
+              SELECT r.transformer_id, r.removed_code AS transformer_code,
+                     r.substation_name, r.capacity_kva, r.transformer_type,
+                     r.serial_no, r.details, csc.csc_name, csc.csc_code,
+                     areas.area_name, 1 AS is_removed, r.original_code
+              FROM removed_transformers r
+              LEFT JOIN csc   ON r.csc_id = csc.csc_id
+              LEFT JOIN areas ON csc.area_id = areas.area_id
+              WHERE (r.removed_code LIKE ?
+                  OR r.original_code LIKE ?
+                  OR r.serial_no LIKE ?
+                  OR r.substation_name LIKE ?
+                  OR r.details LIKE ?
+                  OR csc.csc_name LIKE ?
+                  OR areas.area_name LIKE ?)";
+
+$stmt = $conn->prepare(
+    "SELECT search_rows.*
+     FROM (" . $searchSql . ") AS search_rows
+     ORDER BY " . $orderBy . "
+     LIMIT " . (int)$limit
+);
+$stmt->bind_param(
+    "sssssssssssss",
+    $like, $like, $like, $like, $like, $like,
+    $like, $like, $like, $like, $like, $like, $like
+);
 $stmt->execute();
 $res = $stmt->get_result();
 
@@ -140,7 +165,8 @@ while ($r = $res->fetch_assoc()) {
         'details' => $r['details'],
         'csc'     => $r['csc_name'],
         'csccode' => $r['csc_code'],
-        'area'    => $r['area_name']
+        'area'    => $r['area_name'],
+        'removed' => (int)$r['is_removed'] === 1
     );
 }
 $stmt->close();
@@ -152,19 +178,13 @@ $total = count($rows);
 if ($total === $limit) {
 
     $cq = $conn->prepare(
-        "SELECT COUNT(*) AS n
-         FROM transformers t
-         LEFT JOIN csc   ON t.csc_id = csc.csc_id
-         LEFT JOIN areas ON csc.area_id = areas.area_id
-         WHERE " . txActiveSql('t') . "
-           AND (t.transformer_code LIKE ?
-             OR t.serial_no        LIKE ?
-             OR t.substation_name  LIKE ?
-             OR t.details          LIKE ?
-             OR csc.csc_name       LIKE ?
-             OR areas.area_name    LIKE ?)"
+        "SELECT COUNT(*) AS n FROM (" . $searchSql . ") AS search_rows"
     );
-    $cq->bind_param("ssssss", $like, $like, $like, $like, $like, $like);
+    $cq->bind_param(
+        "sssssssssssss",
+        $like, $like, $like, $like, $like, $like,
+        $like, $like, $like, $like, $like, $like, $like
+    );
     $cq->execute();
     $cRow = $cq->get_result()->fetch_assoc();
     $cq->close();

@@ -61,11 +61,13 @@ $csc = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
 if (!$csc) {
-    die("CSC not found. <a href='csc.php'>Back</a>");
+    die("CSC not found. <a href='manage_csc.php'>Back</a>");
 }
 
 $pageTitle = "Edit CSC";
-$activeNav = "csc";
+$showBack     = true;
+$backFallback = 'manage_csc.php';
+$activeNav = "admin";
 include 'header.php';
 ?>
 
@@ -118,7 +120,7 @@ include 'header.php';
 
             <div class="form-actions">
                 <button type="submit" class="btn">Update</button>
-                <a href="csc.php" class="action-link cancel-link">Cancel</a>
+                <a href="manage_csc.php" class="action-link cancel-link">Cancel</a>
             </div>
         </form>
     </div>
