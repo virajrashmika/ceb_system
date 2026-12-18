@@ -4392,6 +4392,70 @@ a.stat-link:focus-visible {
     background: #fbeceb;
 }
 
+/* T2 to T5: a narrow CSC box, then the transformer, then the x. The two
+   boxes share the width one box has anywhere else on the form, so they
+   end exactly under T1's box. */
+.extra-tx-pair {
+    display: flex;
+    gap: 6px;
+    flex: 0 1 420px;
+    min-width: 0;
+}
+
+.extra-tx-pair .extra-tx-csc {
+    flex: 0 0 38%;
+    width: 38%;
+    max-width: none;
+    min-width: 0;
+}
+
+.extra-tx-pair .extra-tx-select {
+    flex: 1 1 0;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+}
+
+/* Load Sharing: who shares with whom, under Number of Transformers on
+   the form, and on the event page. */
+.lsh-summary {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px solid #b9cbe3;
+    border-left: 4px solid #17457c;
+    border-radius: 6px;
+    background: #eef4fb;
+    color: #14243a;
+    font-size: 14px;
+}
+
+.lsh-summary ul,
+.lsh-detail ul {
+    margin: 6px 0 0;
+    padding-left: 4px;
+    list-style: none;
+}
+
+.lsh-summary li,
+.lsh-detail li {
+    margin: 3px 0;
+}
+
+.lsh-summary .lsh-missing {
+    color: #9a3226;
+}
+
+[data-theme="dark"] .lsh-summary {
+    border-color: #35506f;
+    border-left-color: #7fb0ea;
+    background: #182638;
+    color: #e3ebf5;
+}
+
+[data-theme="dark"] .lsh-summary .lsh-missing {
+    color: #f0a39a;
+}
+
 .tx-icon-btn:disabled {
     opacity: .4;
     cursor: default;
@@ -5299,6 +5363,442 @@ table.cscx-table tfoot td {
     width: 100%;
 }
 
+/* The bare search bar at the top of the ES home page: as wide as the
+   page, a little taller than the one in a page heading. */
+.es-search-top {
+    margin: 0 0 20px;
+}
+
+.es-search-top .es-home-search {
+    max-width: none;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    box-shadow: 0 8px 22px rgba(20, 36, 58, .08);
+}
+
+.es-search-top .es-home-search input[type="search"] {
+    padding: 10px 0;
+    font-size: 15px;
+}
+
+.es-search-top .head-search-go {
+    padding: 9px 20px;
+    font-size: 14px;
+}
+
+/* The results take no room until there are some; then they sit in a
+   glass box of their own under the bar. */
+.es-search-results:empty {
+    display: none;
+}
+
+.es-search-results {
+    margin-top: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .55);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .45);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+[data-theme="dark"] .es-search-results {
+    border-color: rgba(255, 255, 255, .10);
+    background: rgba(12, 20, 32, .55);
+}
+
+.es-search-results .table-wrap {
+    margin: 0;
+}
+
+/* ES home: My Work — greeting, four tiles, the open events and the work
+   types this ES is given most. */
+.mywork-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0 16px;
+}
+
+.mywork-hello {
+    margin: 0;
+    color: #55606d;
+    font-size: 14px;
+}
+
+.mywork-head h1 {
+    margin: 2px 0 0;
+    font-size: 26px;
+    line-height: 1.2;
+    letter-spacing: -.02em;
+}
+
+.mywork-date {
+    margin: 0;
+    color: #55606d;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.mywork-stats {
+    margin-bottom: 14px;
+}
+
+/* The green line under the tiles: how much of the assigned work is done. */
+.mywork-progress {
+    margin: 0 0 18px;
+    padding: 12px 16px 14px;
+    border: 1px solid rgba(255, 255, 255, .55);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .45);
+    box-shadow: 0 6px 18px rgba(20, 36, 58, .06);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+.mywork-progress-text {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+    color: #3d4855;
+    font-size: 14px;
+}
+
+.mywork-progress-pct {
+    color: #2e7d43;
+    font-size: 18px;
+}
+
+.mywork-progress-bar {
+    display: block;
+    height: 12px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: rgba(46, 125, 67, .14);
+}
+
+.mywork-progress-bar span {
+    display: block;
+    min-width: 0;
+    height: 100%;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #2e7d43, #43a85f);
+}
+
+[data-theme="dark"] .mywork-progress {
+    border-color: rgba(255, 255, 255, .10);
+    background: rgba(12, 20, 32, .55);
+}
+
+[data-theme="dark"] .mywork-progress-text {
+    color: #c9d5e6;
+}
+
+[data-theme="dark"] .mywork-progress-pct {
+    color: #5cc282;
+}
+
+[data-theme="dark"] .mywork-progress-bar {
+    background: rgba(92, 194, 130, .16);
+}
+
+[data-theme="dark"] .mywork-progress-bar span {
+    background: linear-gradient(90deg, #3f9a62, #5cc282);
+}
+
+.mywork-stats .stat {
+    text-decoration: none;
+    color: inherit;
+}
+
+.mywork-stats .mywork-stat-open {
+    border-top-color: #e87939;
+}
+
+.mywork-stats .mywork-stat-open .stat-value {
+    color: #b6541c;
+}
+
+.mywork-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.mywork-grid .panel {
+    margin-bottom: 0;
+}
+
+.mywork .code-cell .field-hint {
+    display: block;
+    font-family: "Segoe UI", Tahoma, Verdana, Arial, sans-serif;
+    font-weight: 400;
+    white-space: normal;
+}
+
+.type-bars {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.type-bars li {
+    display: grid;
+    grid-template-columns: minmax(0, 9em) minmax(0, 1fr) 2.5em;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+    font-size: 14px;
+}
+
+.type-bar-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.type-bar-track {
+    display: block;
+    height: 10px;
+    border-radius: 5px;
+    background: rgba(23, 69, 124, .10);
+    overflow: hidden;
+}
+
+.type-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 5px;
+    background: #17457c;
+}
+
+.type-bar-n {
+    font-weight: 700;
+    text-align: right;
+}
+
+/* Team Workload (team_workload.php): one card per ES. */
+.wl-stat-open {
+    border-top-color: #e87939;
+}
+
+.wl-stat-open .stat-value {
+    color: #b6541c;
+}
+
+.wl-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 18px;
+}
+
+.wl-grid .panel.wl-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0;
+    padding: 18px 20px;
+}
+
+.wl-person {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.wl-avatar {
+    display: grid;
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border-radius: 50%;
+    color: #17457c;
+    background: rgba(23, 69, 124, .12);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.wl-who {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.wl-who strong {
+    overflow: hidden;
+    font-size: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wl-who small {
+    color: #55606d;
+    font-size: 12px;
+}
+
+.wl-numbers {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.wl-num {
+    display: grid;
+    gap: 1px;
+    padding: 8px 6px;
+    border-radius: 8px;
+    background: rgba(23, 69, 124, .06);
+    color: inherit;
+    text-align: center;
+    text-decoration: none;
+}
+
+a.wl-num:hover,
+a.wl-num:focus-visible {
+    background: rgba(23, 69, 124, .14);
+}
+
+.wl-num strong {
+    font-size: 20px;
+    line-height: 1.15;
+}
+
+.wl-num span {
+    color: #55606d;
+    font-size: 11.5px;
+}
+
+.wl-num-open strong {
+    color: #b6541c;
+    font-size: 24px;
+}
+
+.wl-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.wl-bar {
+    display: block;
+    flex: 1 1 auto;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: rgba(23, 69, 124, .10);
+}
+
+.wl-bar span {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: #2e7d43;
+}
+
+.wl-pct {
+    color: #55606d;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.wl-types li {
+    margin-bottom: 8px;
+    font-size: 13px;
+}
+
+.wl-empty {
+    margin: 0;
+}
+
+.wl-go {
+    align-self: flex-start;
+    margin-top: auto;
+}
+
+[data-theme="dark"] .wl-avatar {
+    color: #a9c8f0;
+    background: rgba(127, 176, 234, .16);
+}
+
+[data-theme="dark"] .wl-who small,
+[data-theme="dark"] .wl-num span,
+[data-theme="dark"] .wl-pct {
+    color: #9fb0cc;
+}
+
+[data-theme="dark"] .wl-num {
+    background: rgba(255, 255, 255, .06);
+}
+
+[data-theme="dark"] a.wl-num:hover,
+[data-theme="dark"] a.wl-num:focus-visible {
+    background: rgba(255, 255, 255, .12);
+}
+
+[data-theme="dark"] .wl-num-open strong,
+[data-theme="dark"] .wl-stat-open .stat-value {
+    color: #ff9a5c;
+}
+
+[data-theme="dark"] .wl-bar {
+    background: rgba(255, 255, 255, .10);
+}
+
+[data-theme="dark"] .wl-bar span {
+    background: #5cc282;
+}
+
+[data-theme="dark"] .mywork-hello,
+[data-theme="dark"] .mywork-date {
+    color: #9fb0cc;
+}
+
+[data-theme="dark"] .mywork-stats .mywork-stat-open .stat-value {
+    color: #ff9a5c;
+}
+
+[data-theme="dark"] .type-bar-track {
+    background: rgba(255, 255, 255, .10);
+}
+
+[data-theme="dark"] .type-bar-fill {
+    background: #7fb0ea;
+}
+
+@media (max-width: 900px) {
+    .mywork-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 680px) {
+    .mywork-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .mywork-head h1 {
+        font-size: 21px;
+    }
+
+    /* The date is on the event's own page; a phone needs the room. */
+    .mywork .plain-table th:nth-child(3),
+    .mywork .plain-table td:nth-child(3) {
+        display: none;
+    }
+
+    .mywork .plain-table td {
+        white-space: normal;
+    }
+}
+
 @media (max-width: 680px) {
     .es-role-home .es-content {
         padding: 16px 14px 24px;
@@ -5355,4 +5855,1324 @@ table.cscx-table tfoot td {
         padding: 7px 6px;
         font-size: 10px;
     }
+}
+
+/* ==========================================================================
+   Analysis page: Transformers by area (dashboard_panels.php) and Events by
+   work type (work_type_panel.php). Built like "Transformers by type":
+   tiles, then panels with split bars in the same type colours.
+   ========================================================================== */
+
+.area-section,
+.wt-section {
+    margin-bottom: 26px;
+}
+
+.area-tiles {
+    margin-bottom: 18px;
+}
+
+.area-tiles .stat-label,
+.area-row-name {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.area-tiles .legend-dot,
+.area-row-name .legend-dot,
+.split-legend .legend-dot {
+    display: inline-block;
+    flex: 0 0 auto;
+}
+
+/* The area tiles and rows are buttons: choosing one picks the area out. */
+button.area-tile,
+button.area-row {
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+button.area-tile {
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+button.area-tile:hover,
+button.area-tile:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(20, 36, 58, .10);
+}
+
+button.area-tile[aria-pressed="true"] {
+    border-color: #17457c;
+    box-shadow: 0 0 0 2px #17457c inset;
+}
+
+.area-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 18px;
+    align-items: stretch;
+}
+
+.area-pair .panel {
+    margin: 0;
+}
+
+/* The map: larger than before, so the names can be read. */
+.area-map {
+    min-height: 300px;
+}
+
+.area-map .map-svg {
+    max-width: 290px;
+    max-height: 440px;
+}
+
+.area-map .area-name {
+    font-size: 52px;
+    stroke-width: 10px;
+}
+
+.area-map .area-count {
+    font-size: 44px;
+    font-weight: 700;
+    stroke-width: 9px;
+}
+
+.area-map .map-csc {
+    cursor: pointer;
+}
+
+.area-map .map-inset {
+    width: 56px;
+}
+
+/* An area chosen: the rest fade back. */
+.area-map .map-csc.is-dim .csc-shape {
+    fill-opacity: .16;
+}
+
+.area-map .map-label.is-dim {
+    opacity: .35;
+}
+
+.area-map.has-choice .map-csc:not(.is-dim) .csc-shape {
+    fill-opacity: 1;
+}
+
+.map-label {
+    pointer-events: none;
+    transition: opacity .15s ease;
+}
+
+/* The breakdown: one row per area, a split bar by transformer type. */
+.split-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 0 0 8px;
+    padding: 0;
+    color: #55606d;
+    font-size: 12.5px;
+    list-style: none;
+}
+
+.split-legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.split-none {
+    background: #b9c1cb;
+}
+
+.area-rows {
+    display: grid;
+    gap: 2px;
+}
+
+button.area-row {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+}
+
+button.area-row:hover,
+button.area-row:focus-visible {
+    background: rgba(23, 69, 124, .06);
+}
+
+button.area-row[aria-pressed="true"] {
+    border-color: rgba(23, 69, 124, .35);
+    background: rgba(23, 69, 124, .09);
+}
+
+.area-row-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.area-row-name {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.area-row-n {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.split-bar {
+    display: flex;
+    height: 11px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: rgba(23, 69, 124, .08);
+}
+
+.split-seg {
+    display: block;
+    height: 100%;
+}
+
+.split-seg + .split-seg {
+    box-shadow: -1px 0 0 rgba(255, 255, 255, .85);
+}
+
+.area-row-sub {
+    color: #55606d;
+    font-size: 11.5px;
+}
+
+/* Events by work type: two columns of bars on a wide screen. */
+.wt-bars {
+    columns: 2;
+    column-gap: 48px;
+}
+
+.wt-bars li {
+    grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 3em 5.5em;
+    break-inside: avoid;
+}
+
+.wt-open {
+    color: #b6541c;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.wt-bars li.is-idle {
+    opacity: .5;
+}
+
+/* --- dark --- */
+
+[data-theme="dark"] button.area-tile[aria-pressed="true"] {
+    border-color: #7fb0ea;
+    box-shadow: 0 0 0 2px #7fb0ea inset;
+}
+
+[data-theme="dark"] .split-legend,
+[data-theme="dark"] .area-row-sub {
+    color: #9fb0cc;
+}
+
+[data-theme="dark"] button.area-row:hover,
+[data-theme="dark"] button.area-row:focus-visible {
+    background: rgba(255, 255, 255, .05);
+}
+
+[data-theme="dark"] button.area-row[aria-pressed="true"] {
+    border-color: rgba(127, 176, 234, .45);
+    background: rgba(127, 176, 234, .10);
+}
+
+[data-theme="dark"] .split-bar {
+    background: rgba(255, 255, 255, .08);
+}
+
+[data-theme="dark"] .split-seg + .split-seg {
+    box-shadow: -1px 0 0 rgba(12, 18, 26, .9);
+}
+
+[data-theme="dark"] .split-none {
+    background: #5d6878;
+}
+
+[data-theme="dark"] .wt-open {
+    color: #ff9a5c;
+}
+
+@media (max-width: 1100px) {
+    .area-pair {
+        grid-template-columns: 1fr;
+    }
+
+    .wt-bars {
+        columns: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button.area-tile,
+    .map-label {
+        transition: none;
+    }
+}
+
+
+/* ---------------------------------------------------------------
+   TDM brand — the short name large, the full name under it set like
+   a small heading (h5), then the place. The logo is a size up.
+   --------------------------------------------------------------- */
+
+/* The sidebar brand, stacked: the EDL logo first (94 x 44, the size
+   edl.lk shows it), then TDM, then what TDM stands for, then the place. */
+.sidebar-brand {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    grid-template-areas:
+        "logo"
+        "name"
+        "full"
+        "sub";
+    justify-items: center;
+    row-gap: 0;
+    padding: 16px 12px 14px;
+    text-align: center;
+}
+
+.sidebar-brand .brand-logo {
+    grid-area: logo;
+    width: 94px;
+    height: 44px;
+    aspect-ratio: 814 / 381;
+    object-fit: contain;
+}
+
+.sidebar-brand .brand-name {
+    grid-area: name;
+    margin-top: 8px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    line-height: 1;
+}
+
+.sidebar-brand .brand-full {
+    grid-area: full;
+    display: block;
+    margin-top: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #1d2b3f;
+    text-wrap: balance;   /* two even lines, not one word left on its own */
+}
+
+.sidebar-brand .brand-sub {
+    grid-area: sub;
+    margin-top: 3px;
+    font-size: 9px;
+}
+
+[data-theme="dark"] .sidebar-brand .brand-full { color: #d6e0ef; }
+
+.es-brand img {
+    width: 94px;
+    height: 44px;
+}
+
+.es-brand-copy { gap: 1px; }
+
+.es-brand-copy strong {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    line-height: 1.05;
+}
+
+.es-brand-full {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+@media (max-width: 680px) {
+    .es-brand img { width: 68px; height: 32px; }
+    .es-brand-copy strong { font-size: 16px; }
+    .es-brand-full { font-size: 10px; max-width: 150px; }
+}
+
+
+/* ===========================================================================
+   26. Refresh — a slimmer sidebar, the signed-in card with a colour for
+       each role, and round-icon action buttons.
+   =========================================================================== */
+
+/* --- 1. Role colours ------------------------------------------------------
+   One colour per role. Used by the round initials badge and the role pill,
+   in the sidebar and in the ES / Admin top bars. White text on every one
+   of them passes contrast. */
+.rc-admin  { --rc: #7c3aed; }   /* Administrator — violet   */
+.rc-ce     { --rc: #c2410c; }   /* CE            — burnt orange */
+.rc-ee     { --rc: #b45309; }   /* EE            — amber    */
+.rc-es     { --rc: #0f766e; }   /* ES            — teal     */
+.rc-deu    { --rc: #0369a1; }   /* DEU           — sky      */
+.rc-dea    { --rc: #4338ca; }   /* DEA           — indigo   */
+.rc-deo    { --rc: #be185d; }   /* DEO           — pink     */
+.rc-dm     { --rc: #4d7c0f; }   /* Draughtsman   — olive    */
+.rc-clerk  { --rc: #475569; }   /* Clerk         — slate    */
+.rc-cc     { --rc: #0e7490; }   /* CC            — cyan     */
+.rc-guest,
+.rc-worker,
+.rc-none   { --rc: #6b7280; }   /* read only     — grey     */
+
+.role-pill {
+    display: inline-block;
+    justify-self: start;
+    width: fit-content;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--rc, #6b7280);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+/* The ES top bar greys its <small>; the pill keeps its own colours. */
+.es-profile-copy small.role-pill,
+[data-theme="dark"] .es-profile-copy small.role-pill {
+    color: #ffffff;
+    font-size: 10px;
+}
+
+
+/* --- 2. A slimmer sidebar ------------------------------------------------- */
+.sidebar { overflow-x: hidden; }   /* its 1px border made a stray scrollbar */
+
+/* Widths only above 860px: below that the sidebar is a bar across the top. */
+@media (min-width: 1401px) {
+    .sidebar { width: 204px; }
+    .main, .footer-bar { margin-left: 204px; }
+}
+
+@media (min-width: 861px) and (max-width: 1400px) {
+    .sidebar { width: 186px; }
+    .main, .footer-bar { margin-left: 186px; }
+}
+
+@media (min-width: 861px) and (max-width: 1150px) {
+    .sidebar { width: 176px; }
+    .main, .footer-bar { margin-left: 176px; }
+}
+
+@media (min-width: 861px) {
+    .sidebar-nav { padding: 8px 0; }
+
+    .sidebar-nav a {
+        gap: 10px;
+        margin: 2px 8px;
+        padding: 8px 12px;
+        font-size: 14px;
+    }
+
+    .sidebar-nav .nav-sub a {
+        padding-left: 22px;
+        font-size: 12.5px;
+    }
+
+    .nav-icon { width: 17px; height: 17px; }
+}
+
+/* "Add Transformer" / "Add Event": the plus sits in a green circle. */
+.sidebar-nav .nav-add .nav-icon {
+    width: 18px;
+    height: 18px;
+    padding: 3px;
+    border-radius: 50%;
+    background: #16a34a;
+    color: #ffffff;
+    box-shadow: 0 2px 6px -2px rgba(22, 163, 74, .7);
+}
+
+
+/* --- 3. The signed-in card ------------------------------------------------ */
+.sidebar .sidebar-user {
+    margin: 6px 10px 16px;
+    padding: 12px 0 0;
+}
+
+.su-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border: 1px solid rgba(255, 255, 255, .65);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .55);
+    box-shadow: 0 6px 18px -12px rgba(15, 30, 60, .45);
+}
+
+[data-theme="dark"] .su-card {
+    border-color: rgba(255, 255, 255, .10);
+    background: rgba(255, 255, 255, .06);
+}
+
+.su-avatar {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--rc, #6b7280);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, .8);
+}
+
+[data-theme="dark"] .su-avatar { box-shadow: 0 0 0 3px rgba(255, 255, 255, .15); }
+
+.su-copy {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.sidebar .sidebar-user .user-label { font-size: 9.5px; }
+
+.sidebar .sidebar-user .user-name {
+    margin: 0;
+    overflow: hidden;
+    font-size: 13.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.su-links {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.sidebar .sidebar-user .su-links a.su-link {
+    display: inline-flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin: 0;
+    padding: 7px 6px;
+    border: 1px solid rgba(20, 36, 58, .14);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .55);
+    color: #14243a;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.su-link svg { width: 14px; height: 14px; flex: 0 0 auto; }
+
+.sidebar .sidebar-user .su-links a.su-link:hover,
+.sidebar .sidebar-user .su-links a.su-link:focus-visible,
+.sidebar .sidebar-user .su-links a.su-link.active {
+    border-color: #1a4d80;
+    background: #1a4d80;
+    color: #ffffff;
+}
+
+.sidebar .sidebar-user .su-links a.su-logout { color: #b42323; }
+
+.sidebar .sidebar-user .su-links a.su-logout:hover,
+.sidebar .sidebar-user .su-links a.su-logout:focus-visible {
+    border-color: #b91c1c;
+    background: #dc2626;
+    color: #ffffff;
+}
+
+[data-theme="dark"] .sidebar .sidebar-user .su-links a.su-link {
+    border-color: rgba(255, 255, 255, .14);
+    background: rgba(255, 255, 255, .06);
+    color: #dbe5f0;
+}
+
+[data-theme="dark"] .sidebar .sidebar-user .su-links a.su-logout { color: #ff8f8f; }
+
+[data-theme="dark"] .sidebar .sidebar-user .su-links a.su-link:hover,
+[data-theme="dark"] .sidebar .sidebar-user .su-links a.su-link.active {
+    border-color: #356fb4;
+    background: #356fb4;
+    color: #ffffff;
+}
+
+[data-theme="dark"] .sidebar .sidebar-user .su-links a.su-logout:hover {
+    border-color: #dc2626;
+    background: #dc2626;
+    color: #ffffff;
+}
+
+/* Phones: the sidebar is a bar on top, so the card sits on one line. */
+@media (max-width: 860px) {
+    .sidebar .sidebar-user {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 4px 12px 12px;
+    }
+
+    .su-card { flex: 1 1 220px; padding: 8px; }
+    .su-links { flex: 1 1 200px; margin-top: 0; }
+}
+
+
+/* --- 4. Round-icon action buttons -----------------------------------------
+   Add / Restore are green, Edit is the site blue, Delete is red. The icon
+   sits in a lighter round circle at the front of the pill. */
+.btn.btn-i {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin: 4px 6px 4px 0;
+    padding: 6px 18px 6px 6px;
+    border-radius: 999px;
+    vertical-align: middle;
+    box-shadow: 0 6px 16px -8px rgba(26, 77, 128, .75);
+    transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+.btn.btn-i:hover { transform: translateY(-1px); }
+.btn.btn-i:active { transform: translateY(0); }
+
+.btn.btn-small.btn-i {
+    gap: 7px;
+    padding: 4px 13px 4px 4px;
+}
+
+.btn-ico {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .24);
+}
+
+.btn-small .btn-ico { width: 23px; height: 23px; }
+
+.btn-ico svg { width: 15px; height: 15px; }
+.btn-small .btn-ico svg { width: 13px; height: 13px; }
+
+/* Add / Restore — green */
+.btn.btn-add {
+    border-color: #15803d;
+    background: linear-gradient(180deg, #22a557, #15803d);
+    box-shadow: 0 6px 16px -8px rgba(21, 128, 61, .85);
+}
+
+.btn.btn-add:hover,
+.btn.btn-add:focus {
+    border-color: #166534;
+    background: linear-gradient(180deg, #1c9a4e, #166534);
+}
+
+/* Edit — the site blue, a touch brighter */
+.btn.btn-edit {
+    background: linear-gradient(180deg, #2160a0, #1a4d80);
+}
+
+/* Delete — a cleaner red than the old bright-red border */
+.btn.btn-i.delete {
+    border: 1px solid #991b1b;
+    background: linear-gradient(180deg, #e03a3a, #b91c1c);
+    box-shadow: 0 6px 16px -8px rgba(185, 28, 28, .85);
+}
+
+.btn.btn-i.delete:hover,
+.btn.btn-i.delete:focus {
+    border-color: #7f1d1d;
+    background: linear-gradient(180deg, #d02c2c, #991b1b);
+}
+
+/* Secondary (Reject, Allow editing): pale, so the icon circle is tinted. */
+.btn.btn-secondary.btn-i { box-shadow: 0 6px 16px -10px rgba(20, 36, 58, .5); }
+.btn-secondary .btn-ico  { background: rgba(26, 77, 128, .12); color: #1a4d80; }
+
+[data-theme="dark"] .btn.btn-add { background: linear-gradient(180deg, #23b45f, #168043); }
+[data-theme="dark"] .btn.btn-i.delete { background: linear-gradient(180deg, #ef4444, #c02626); }
+
+/* Dark mode colours every <a> link-blue; a button that is a link keeps
+   white text (the pale secondary button keeps its own). */
+[data-theme="dark"] a.btn:not(.btn-secondary) { color: #ffffff; }
+
+/* Between round buttons the old "|" separators are just noise: the gap
+   does the job. They stay between plain text links. */
+.btn-i + .action-sep,
+form:has(> .btn-i) + .action-sep { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .btn.btn-i, .btn.btn-i:hover { transition: none; transform: none; }
+}
+
+
+/* --- 5. User Management list ----------------------------------------------
+   A classic table on screens with room (13 users fit where 5 cards did).
+   On phones each user becomes one compact card: name and role pill on top,
+   then username, status, and the actions under a dashed line. */
+@media (max-width: 640px) {
+    table.data.users-table,
+    table.data.users-table tbody {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    table.data.users-table thead { display: none; }
+
+    table.data.users-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 10px;
+        margin: 0 10px 10px;
+        padding: 12px 14px;
+        border: 1px solid rgba(255, 255, 255, .7);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, .62);
+    }
+
+    [data-theme="dark"] table.data.users-table tbody tr {
+        border-color: rgba(255, 255, 255, .10);
+        background: rgba(255, 255, 255, .05);
+    }
+
+    table.data.users-table tbody td {
+        display: block;
+        position: static;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    table.data.users-table td.user-cell { grid-column: 1; font-weight: 600; }
+    table.data.users-table td[data-label="Role"] { grid-column: 2; grid-row: 1; align-self: start; }
+    table.data.users-table td[data-label="Username"],
+    table.data.users-table td[data-label="Status"] { grid-column: 1 / -1; font-size: 12.5px; }
+
+    table.data.users-table td.actions {
+        grid-column: 1 / -1;
+        margin-top: 6px;
+        padding-top: 8px;
+        border-top: 1px dashed rgba(0, 0, 0, .14);
+    }
+
+    [data-theme="dark"] table.data.users-table td.actions { border-top-color: rgba(255, 255, 255, .12); }
+}
+
+
+/* ===========================================================================
+   27. Login page — a card centred on the page. No sidebar, no menu, no Back
+       button: login.php draws its own small page and uses only these rules,
+       the background picture and the message colours.
+   =========================================================================== */
+
+body.login-page {
+    min-height: 100vh;
+    margin: 0;
+}
+
+.login-wrap {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    min-height: 100vh;
+    min-height: 100dvh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 32px 16px 20px;
+    box-sizing: border-box;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 400px;
+    padding: 30px 32px 24px;
+    border: 1px solid rgba(255, 255, 255, .75);
+    border-radius: 24px;
+    background: rgba(255, 255, 255, .72);
+    box-shadow: 0 30px 60px -30px rgba(15, 30, 60, .55),
+                0 2px 6px rgba(15, 30, 60, .06);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    backdrop-filter: blur(18px) saturate(1.3);
+    box-sizing: border-box;
+    animation: login-rise .45s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+@keyframes login-rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: none; }
+}
+
+[data-theme="dark"] .login-card {
+    border-color: rgba(255, 255, 255, .10);
+    background: rgba(16, 24, 38, .72);
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .8);
+}
+
+/* --- the brand, stacked and centred --- */
+.login-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(20, 36, 58, .10);
+    text-align: center;
+}
+
+[data-theme="dark"] .login-brand { border-bottom-color: rgba(255, 255, 255, .10); }
+
+.login-logo {
+    display: block;
+    width: 120px;
+    height: 56px;
+    object-fit: contain;
+}
+
+[data-theme="dark"] .login-logo { filter: brightness(1.15); }
+
+.login-tdm {
+    margin-top: 10px;
+    color: #14243a;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: .16em;
+    line-height: 1;
+}
+
+.login-full {
+    margin-top: 6px;
+    color: #1d2b3f;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.login-place {
+    margin-top: 3px;
+    color: #5c6773;
+    font-size: 11.5px;
+    letter-spacing: .04em;
+}
+
+[data-theme="dark"] .login-tdm  { color: #ffffff; }
+[data-theme="dark"] .login-full { color: #d6e0ef; }
+[data-theme="dark"] .login-place { color: #9fb0cc; }
+
+/* --- heading --- */
+.login-title {
+    margin: 20px 0 2px;
+    color: #14243a;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.login-lead {
+    margin: 0 0 16px;
+    color: #5c6773;
+    font-size: 13.5px;
+}
+
+[data-theme="dark"] .login-title { color: #ffffff; }
+[data-theme="dark"] .login-lead  { color: #9fb0cc; }
+
+.login-message {
+    margin: 0 0 14px;
+    border-radius: 12px;
+    font-size: 13.5px;
+}
+
+/* --- fields: an icon on the left, the eye button on the right --- */
+.login-form { margin: 0; }
+
+.login-label {
+    display: block;
+    margin: 0 0 6px;
+    color: #22303f;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+[data-theme="dark"] .login-label { color: #ccd8ea; }
+
+.login-field {
+    position: relative;
+    margin-bottom: 14px;
+}
+
+.login-field > svg {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    fill: none;
+    stroke: #7a8696;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.login-field input {
+    display: block;
+    width: 100%;
+    height: 46px;
+    margin: 0;
+    padding: 0 44px 0 42px;
+    border: 1px solid #c9d2dd;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .9);
+    color: #14243a;
+    font-family: inherit;
+    font-size: 15px;
+    box-sizing: border-box;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.login-field input:focus {
+    border-color: #1a4d80;
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(26, 77, 128, .16);
+}
+
+.login-field:focus-within > svg { stroke: #1a4d80; }
+
+[data-theme="dark"] .login-field input {
+    border-color: rgba(255, 255, 255, .16);
+    background: rgba(255, 255, 255, .06);
+    color: #ffffff;
+}
+
+[data-theme="dark"] .login-field input:focus {
+    border-color: #5a96e6;
+    box-shadow: 0 0 0 4px rgba(90, 150, 230, .22);
+}
+
+[data-theme="dark"] .login-field > svg { stroke: #8fa0b8; }
+[data-theme="dark"] .login-field:focus-within > svg { stroke: #8ab8f5; }
+
+.login-eye {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #7a8696;
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+.login-eye:hover,
+.login-eye:focus-visible { background: rgba(26, 77, 128, .10); color: #1a4d80; }
+
+.login-eye svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.login-eye .eye-shut,
+.login-eye[aria-pressed="true"] .eye-open { display: none; }
+.login-eye[aria-pressed="true"] .eye-shut { display: block; }
+
+[data-theme="dark"] .login-eye { color: #8fa0b8; }
+[data-theme="dark"] .login-eye:hover { background: rgba(255, 255, 255, .08); color: #ffffff; }
+
+/* --- the button --- */
+.login-submit {
+    display: flex;
+    width: 100%;
+    height: 48px;
+    margin-top: 6px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #2160a0, #163f6b);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    box-shadow: 0 12px 24px -12px rgba(22, 63, 107, .9);
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+
+.login-submit:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.login-submit:active { transform: translateY(0); }
+.login-submit:focus-visible { outline: 3px solid rgba(26, 77, 128, .35); outline-offset: 3px; }
+
+.login-submit svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform .15s ease;
+}
+
+.login-submit:hover svg { transform: translateX(3px); }
+
+[data-theme="dark"] .login-submit { background: linear-gradient(180deg, #3b7bd0, #2557a0); }
+
+.login-help {
+    margin: 16px 0 0;
+    color: #5c6773;
+    font-size: 12.5px;
+    text-align: center;
+}
+
+[data-theme="dark"] .login-help { color: #9fb0cc; }
+
+.login-foot {
+    color: #4a5b74;
+    font-size: 12px;
+    text-align: center;
+}
+
+[data-theme="dark"] .login-foot { color: #8fa0b8; }
+
+/* --- the light / dark switch, top right --- */
+.login-theme {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, .75);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .7);
+    color: #14243a;
+    box-shadow: 0 8px 20px -12px rgba(15, 30, 60, .6);
+    cursor: pointer;
+}
+
+.login-theme svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.login-theme .login-moon { display: none; }
+[data-theme="dark"] .login-theme .login-sun { display: none; }
+[data-theme="dark"] .login-theme .login-moon { display: block; }
+
+[data-theme="dark"] .login-theme {
+    border-color: rgba(255, 255, 255, .12);
+    background: rgba(255, 255, 255, .08);
+    color: #ffffff;
+}
+
+/* --- phones --- */
+@media (max-width: 480px) {
+    .login-wrap { padding: 72px 12px 16px; justify-content: flex-start; }
+    .login-card { padding: 24px 20px 20px; border-radius: 20px; }
+    .login-tdm  { font-size: 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-card { animation: none; }
+    .login-submit, .login-submit svg { transition: none; }
+}
+
+
+/* ===========================================================================
+   28. Print / PDF — the pieces on ordinary pages. The print page itself has
+       its own stylesheet, print.css.
+   =========================================================================== */
+
+/* Event Register: the tick-box column. */
+table.data th.sel-col,
+table.data td.sel-col {
+    width: 34px;
+    padding-right: 4px;
+    padding-left: 12px;
+    text-align: center;
+}
+
+table.data .sel-col input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    vertical-align: middle;
+    accent-color: #1a4d80;
+    cursor: pointer;
+}
+
+table.data tbody tr.is-selected td { background: rgba(26, 77, 128, .10) !important; }
+[data-theme="dark"] table.data tbody tr.is-selected td { background: rgba(90, 150, 230, .16) !important; }
+
+/* The bar that appears once events are ticked. */
+.ev-printbar {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px 8px 18px;
+    border: 1px solid rgba(255, 255, 255, .8);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .92);
+    box-shadow: 0 16px 34px -14px rgba(15, 30, 60, .55);
+    transform: translateX(-50%);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+
+.ev-printbar[hidden] { display: none; }
+
+.ev-printbar .btn { margin: 0; }
+
+.ev-printbar-count {
+    color: #14243a;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+[data-theme="dark"] .ev-printbar {
+    border-color: rgba(255, 255, 255, .12);
+    background: rgba(20, 28, 40, .94);
+}
+
+[data-theme="dark"] .ev-printbar-count { color: #ffffff; }
+
+@media (min-width: 861px) {
+    /* Centred on the content, not on the window behind the sidebar. */
+    .ev-printbar { left: calc(50% + 102px); }
+}
+
+@media (max-width: 520px) {
+    .ev-printbar { bottom: 12px; gap: 6px; padding-left: 12px; }
+    .ev-printbar-count { font-size: 12.5px; }
+}
+
+/* Transformers: the Print button sits at the end of the filter row. */
+.toolbar .tx-print,
+form .tx-print { margin-left: auto; }
+
+/* Analysis: Print and Close side by side in the CSC panel's corner. */
+.cscx-detail-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+}
+
+.cscx-detail-actions .btn { margin: 0; }
+
+/* ---------------------------------------------------------------
+   29. Easier reading — light mode only
+   Dark mode is left exactly as it was.
+
+   In light mode the panels were only 15% white with no blur, so the
+   pylon photo ran straight through the words, and most text was regular
+   weight in a mid grey. Here:
+     - the panels are frosted enough to read on, and the photo still shows;
+     - the font is Segoe UI Variable, the smoother Windows 11 face, with
+       plain Segoe UI as the fallback on older PCs;
+     - body text is darker and half a pixel bigger;
+     - labels and headings are a clear semibold, so bold reads as bold;
+     - the grey notes and hints are a darker slate.
+   --------------------------------------------------------------- */
+
+html:not([data-theme="dark"]) body,
+html:not([data-theme="dark"]) input,
+html:not([data-theme="dark"]) select,
+html:not([data-theme="dark"]) textarea,
+html:not([data-theme="dark"]) button {
+    font-family: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", Tahoma, Verdana, Arial, sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+html:not([data-theme="dark"]) body {
+    color: #0f1b2b;
+    font-size: 15.5px;
+    line-height: 1.55;
+}
+
+/* The background photo a little stronger than the .12 it had. */
+html:not([data-theme="dark"]) body::before { opacity: .20; }
+
+/* Lightly frosted panels: the photo shows through, just softened
+   enough that it does not run through the words. */
+html:not([data-theme="dark"]) .panel {
+    background: rgba(255, 255, 255, 0.48);
+    backdrop-filter: blur(4px) saturate(130%);
+    -webkit-backdrop-filter: blur(4px) saturate(130%);
+    border-color: rgba(255, 255, 255, 0.70);
+}
+html:not([data-theme="dark"]) .panel-head {
+    background: rgba(255, 255, 255, 0.32);
+}
+html:not([data-theme="dark"]) .stat {
+    background: rgba(255, 255, 255, 0.42);
+    backdrop-filter: blur(4px) saturate(130%);
+    -webkit-backdrop-filter: blur(4px) saturate(130%);
+}
+
+/* Headings and bold */
+html:not([data-theme="dark"]) h1,
+html:not([data-theme="dark"]) h2,
+html:not([data-theme="dark"]) h3,
+html:not([data-theme="dark"]) h4 {
+    color: #0b1a30;
+    font-weight: 650;
+    letter-spacing: -0.005em;
+}
+html:not([data-theme="dark"]) .page-head h1 { font-weight: 700; }
+html:not([data-theme="dark"]) .panel-head h2,
+html:not([data-theme="dark"]) .panel-head h3 { font-size: 16.5px; }
+html:not([data-theme="dark"]) b,
+html:not([data-theme="dark"]) strong {
+    font-weight: 700;
+    color: #0b1a30;
+}
+
+/* Tables: the label column and headers in a clear semibold navy, the
+   values a touch heavier than regular so they do not look washed out. */
+html:not([data-theme="dark"]) table.data td {
+    color: #0f1b2b;
+    font-size: 15px;
+}
+html:not([data-theme="dark"]) table.data th {
+    color: #10233d;
+    font-weight: 650;
+}
+html:not([data-theme="dark"]) table.detail-table th {
+    color: #10233d;
+    font-size: 15px;
+    font-weight: 650;
+}
+html:not([data-theme="dark"]) table.detail-table td {
+    color: #0b1626;
+    font-size: 15px;
+    font-weight: 500;
+}
+html:not([data-theme="dark"]) table.data:not(.plain-table):not(.detail-table) td::before {
+    color: #3a4757;
+    font-weight: 600;
+}
+
+/* Grey notes, hints and captions — darker, still clearly secondary. */
+html:not([data-theme="dark"]) .field-hint,
+html:not([data-theme="dark"]) .muted,
+html:not([data-theme="dark"]) .page-head .page-desc,
+html:not([data-theme="dark"]) .page-head .breadcrumb,
+html:not([data-theme="dark"]) .panel-head .panel-note,
+html:not([data-theme="dark"]) .toolbar-right,
+html:not([data-theme="dark"]) .search-hero .search-hero-note,
+html:not([data-theme="dark"]) .search-hero-hints,
+html:not([data-theme="dark"]) .no-results p,
+html:not([data-theme="dark"]) table.data caption,
+html:not([data-theme="dark"]) .group-count,
+html:not([data-theme="dark"]) .table-empty,
+html:not([data-theme="dark"]) .stat-label,
+html:not([data-theme="dark"]) .stat-note,
+html:not([data-theme="dark"]) .kv dt,
+html:not([data-theme="dark"]) .link-list .meta,
+html:not([data-theme="dark"]) .footer-bar,
+html:not([data-theme="dark"]) .filter-group label,
+html:not([data-theme="dark"]) .hist-meta,
+html:not([data-theme="dark"]) .hist-count,
+html:not([data-theme="dark"]) .hist-field,
+html:not([data-theme="dark"]) .mini-title,
+html:not([data-theme="dark"]) .cscx-area,
+html:not([data-theme="dark"]) .cscx-detail-sub,
+html:not([data-theme="dark"]) .cscx-list-count,
+html:not([data-theme="dark"]) .cscx-pager,
+html:not([data-theme="dark"]) .mywork-hello,
+html:not([data-theme="dark"]) .mywork-date,
+html:not([data-theme="dark"]) .wl-who small,
+html:not([data-theme="dark"]) .wl-num span,
+html:not([data-theme="dark"]) .wl-pct,
+html:not([data-theme="dark"]) .split-legend,
+html:not([data-theme="dark"]) .area-row-sub,
+html:not([data-theme="dark"]) .legend-pct,
+html:not([data-theme="dark"]) .hist-old {
+    color: #3e4b5c;
+}
+html:not([data-theme="dark"]) .field-hint { font-size: 13px; }
+html:not([data-theme="dark"]) .page-head .page-desc { font-size: 14.5px; }
+html:not([data-theme="dark"]) .no-results h3,
+html:not([data-theme="dark"]) table.data tfoot td,
+html:not([data-theme="dark"]) table.data tfoot th {
+    color: #253242;
+}
+
+/* Form labels */
+html:not([data-theme="dark"]) label {
+    color: #13243a;
+}
+html:not([data-theme="dark"]) input,
+html:not([data-theme="dark"]) select,
+html:not([data-theme="dark"]) textarea {
+    color: #0f1b2b;
+}
+
+/* Sidebar menu: a little firmer. Weight only — its colours change with
+   hover and the sliding highlight, and are left as they are. */
+html:not([data-theme="dark"]) .sidebar-nav a:not(.active) {
+    font-weight: 500;
 }

@@ -54,7 +54,7 @@ include 'header.php';
                   onsubmit="return confirm('Restore this transformer as <?php
                       echo htmlspecialchars($removed['original_code']); ?>?');">
                 <input type="hidden" name="restore_id" value="<?php echo $id; ?>">
-                <button type="submit" class="btn">Restore as <?php
+                <button type="submit" class="btn btn-i btn-add"><?php echo btnIcon('restore'); ?>Restore as <?php
                     echo htmlspecialchars($removed['original_code']); ?></button>
             </form>
         <?php } ?>
@@ -80,23 +80,24 @@ include 'header.php';
            $mayEditTx   = !$removed && roleCan(currentRole(), 'transformers');
            $mayAddEvent = !$removed && roleCan(currentRole(), 'events');
            $mayDeleteTx = !$removed && roleCanDeleteTransformer(currentRole());   // Draughtsman only
-           if ($mayEditTx || $mayAddEvent) { ?>
+           /* Print / PDF is for everyone, so the row is always drawn. */ ?>
     <div class="panel-body">
         <?php if ($mayEditTx) { ?>
-            <a href="edit_transformer.php?id=<?php echo $id; ?>" class="btn">Edit transformer</a>
+            <a href="edit_transformer.php?id=<?php echo $id; ?>" class="btn btn-i btn-edit"><?php echo btnIcon('edit'); ?>Edit transformer</a>
         <?php } ?>
         <?php if ($mayEditTx && $mayAddEvent) { ?><span class="action-sep">|</span><?php } ?>
         <?php if ($mayAddEvent) { ?>
-            <a href="add_task.php?transformer_id=<?php echo $id; ?>" class="action-link">Add event</a>
+            <a href="add_task.php?transformer_id=<?php echo $id; ?>" class="btn btn-i btn-add"><?php echo btnIcon('add'); ?>Add event</a>
         <?php } ?>
         <?php if ($mayDeleteTx) { ?>
             <span class="action-sep">|</span>
             <a href="delete_transformer.php?id=<?php echo $id; ?>"
-               class="btn delete"
-               onclick="return confirm('Remove <?php echo htmlspecialchars($tx['transformer_code']); ?>? It becomes (R)<?php echo htmlspecialchars($tx['transformer_code']); ?>, its events and history are kept, and the S/N is freed for a new transformer.');">Delete transformer</a>
+               class="btn btn-i delete"
+               onclick="return confirm('Remove <?php echo htmlspecialchars($tx['transformer_code']); ?>? It becomes (R)<?php echo htmlspecialchars($tx['transformer_code']); ?>, its events and history are kept, and the S/N is freed for a new transformer.');"><?php echo btnIcon('delete'); ?>Delete transformer</a>
         <?php } ?>
+        <a href="print.php?type=transformer&amp;id=<?php echo $id; ?>" class="btn btn-i btn-secondary"><?php
+            echo btnIcon('print'); ?>Print / PDF</a>
     </div>
-    <?php } ?>
 </div>
 
 <div class="panel">

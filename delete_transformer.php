@@ -73,7 +73,7 @@ include 'header.php';
 
         <form method="post">
             <input type="hidden" name="transformer_id" value="<?php echo $tx['transformer_id']; ?>">
-            <button type="submit" class="btn">Yes, delete</button>
+            <button type="submit" class="btn btn-i delete"><?php echo btnIcon('delete'); ?>Yes, delete</button>
             <a href="transformers.php" class="action-link cancel-link">Cancel</a>
         </form>
     </div>

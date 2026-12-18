@@ -1,0 +1,764 @@
+/* ===========================================================================
+   print.css — the Print / PDF page (print.php).
+
+   Two parts:
+     1. The screen around the report: the top bar, the settings on the left,
+        the grey desk the sheets lie on, and the menu of reports.
+     2. The sheets themselves. These are sized in millimetres from the paper
+        chosen (--pw, --ph), with the chosen margin (--pm) and text size
+        (--pf), all set by the script. A sheet is one printed page: the
+        script fills each one and starts the next, so on paper every sheet
+        lands on its own page and nothing is cut or moved.
+   The sheets are always white paper, in dark mode too.
+   =========================================================================== */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    padding: 0;
+}
+
+body.pr-body {
+    min-height: 100vh;
+    background: #dfe4ea;
+    color: #14243a;
+    font-family: "Segoe UI", Tahoma, Verdana, Arial, sans-serif;
+    font-size: 14px;
+}
+
+[data-theme="dark"] body.pr-body {
+    background: #0e141c;
+    color: #e6edf6;
+}
+
+/* ---------------------------------------------------------------------------
+   1a. Top bar
+   --------------------------------------------------------------------------- */
+.pr-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 62px;
+    padding: 10px 18px;
+    border-bottom: 1px solid #ccd4de;
+    background: rgba(255, 255, 255, .94);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+
+[data-theme="dark"] .pr-bar {
+    border-bottom-color: rgba(255, 255, 255, .08);
+    background: rgba(16, 23, 33, .94);
+}
+
+.pr-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border: 1px solid #a9b3c0;
+    border-radius: 999px;
+    background: #eef1f5;
+    color: #22303f;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.pr-back:hover { background: #e2e7ee; }
+
+.pr-back svg,
+.pr-print svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+[data-theme="dark"] .pr-back {
+    border-color: rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .06);
+    color: #cfe0f5;
+}
+
+.pr-bar-title {
+    display: grid;
+    min-width: 0;
+}
+
+.pr-bar-title strong {
+    font-size: 16px;
+    line-height: 1.2;
+}
+
+.pr-bar-title span {
+    overflow: hidden;
+    color: #5c6773;
+    font-size: 12.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-theme="dark"] .pr-bar-title span { color: #9fb0cc; }
+
+.pr-count {
+    margin-left: auto;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #eef2f7;
+    color: #1d2b3f;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+[data-theme="dark"] .pr-count { background: rgba(255, 255, 255, .08); color: #dbe5f0; }
+
+.pr-print {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #2160a0, #163f6b);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 10px 20px -12px rgba(22, 63, 107, .9);
+    cursor: pointer;
+}
+
+.pr-print:hover { filter: brightness(1.08); }
+.pr-print:focus-visible { outline: 3px solid rgba(26, 77, 128, .35); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------------------
+   1b. Settings and preview
+   --------------------------------------------------------------------------- */
+.pr-layout {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    min-height: calc(100vh - 62px);
+}
+
+.pr-settings {
+    position: sticky;
+    top: 62px;
+    height: calc(100vh - 62px);
+    overflow-y: auto;
+    padding: 14px 18px 24px;
+    border-right: 1px solid #ccd4de;
+    background: #ffffff;
+}
+
+[data-theme="dark"] .pr-settings {
+    border-right-color: rgba(255, 255, 255, .08);
+    background: #131b26;
+}
+
+.ps-title {
+    margin: 18px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e3e8ee;
+    color: #1a4d80;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.ps-title:first-of-type { margin-top: 4px; }
+
+[data-theme="dark"] .ps-title { border-bottom-color: rgba(255, 255, 255, .08); color: #8ab8f5; }
+
+.ps-group { margin: 0 0 12px; }
+
+.ps-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.ps-label {
+    display: block;
+    margin: 0 0 5px;
+    color: #22303f;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+[data-theme="dark"] .ps-label { color: #ccd8ea; }
+
+.pr-settings select,
+.pr-settings input[type="text"],
+.pr-settings input[type="date"] {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #c3ccd7;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #14243a;
+    font-family: inherit;
+    font-size: 13.5px;
+}
+
+.pr-settings select:focus,
+.pr-settings input:focus {
+    border-color: #1a4d80;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(26, 77, 128, .15);
+}
+
+[data-theme="dark"] .pr-settings select,
+[data-theme="dark"] .pr-settings input[type="text"],
+[data-theme="dark"] .pr-settings input[type="date"] {
+    border-color: rgba(255, 255, 255, .14);
+    background: #1b2533;
+    color: #e6edf6;
+    color-scheme: dark;
+}
+
+.ps-check,
+.ps-radio {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 7px;
+    font-size: 13.5px;
+    line-height: 1.35;
+    cursor: pointer;
+}
+
+.ps-check input,
+.ps-radio input {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    margin: 1px 0 0;
+    accent-color: #1a4d80;
+}
+
+.ps-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 10px;
+}
+
+.ps-note {
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: #eef4fb;
+    color: #1d3b5c;
+    font-size: 13px;
+}
+
+[data-theme="dark"] .ps-note { background: rgba(90, 150, 230, .14); color: #cfe0f5; }
+
+/* A quiet line under a setting's name, e.g. how many capacities are ticked. */
+.ps-hint {
+    margin: -2px 0 6px;
+    color: #5d6c80;
+    font-size: 12px;
+}
+
+[data-theme="dark"] .ps-hint { color: #a9b8d0; }
+
+.ps-tip {
+    margin: 18px 0 0;
+    padding: 10px 12px;
+    border: 1px dashed #b9c4d1;
+    border-radius: 10px;
+    color: #4a5b74;
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+[data-theme="dark"] .ps-tip { border-color: rgba(255, 255, 255, .16); color: #a9b8d0; }
+
+.ps-apply {
+    width: 100%;
+    height: 38px;
+    border: 0;
+    border-radius: 999px;
+    background: #1a4d80;
+    color: #fff;
+    font-weight: 700;
+}
+
+.pr-preview {
+    min-width: 0;
+    padding: 24px;
+    overflow: auto;
+}
+
+.pr-pages {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+}
+
+.pr-notice {
+    max-width: 520px;
+    margin: 40px auto;
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: #ffffff;
+    color: #1d2b3f;
+    text-align: center;
+    box-shadow: 0 8px 24px -14px rgba(0, 0, 0, .4);
+}
+
+[data-theme="dark"] .pr-notice { background: #1b2533; color: #dbe5f0; }
+
+/* ---------------------------------------------------------------------------
+   1c. The menu of reports (print.php with no type)
+   --------------------------------------------------------------------------- */
+.pr-menu {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 22px 20px 40px;
+}
+
+.pr-menu-lead {
+    margin: 0 0 18px;
+    color: #4a5b74;
+    font-size: 14.5px;
+}
+
+[data-theme="dark"] .pr-menu-lead { color: #a9b8d0; }
+
+.pr-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+}
+
+.pr-card {
+    display: flex;
+    flex-direction: column;
+    padding: 18px 18px 16px;
+    border: 1px solid #d5dce5;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 10px 24px -18px rgba(15, 30, 60, .5);
+}
+
+[data-theme="dark"] .pr-card { border-color: rgba(255, 255, 255, .08); background: #151e2a; }
+
+.pr-card h2 {
+    margin: 0 0 6px;
+    font-size: 16.5px;
+}
+
+.pr-card p {
+    flex: 1 0 auto;
+    margin: 0 0 12px;
+    color: #4a5b74;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+[data-theme="dark"] .pr-card p { color: #a9b8d0; }
+.pr-card a { color: #1a4d80; }
+[data-theme="dark"] .pr-card a { color: #8ab8f5; }
+
+.pr-card form { display: grid; gap: 6px; }
+
+.pr-card label {
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.pr-card select,
+.pr-card input {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #c3ccd7;
+    border-radius: 9px;
+    background: #fff;
+    color: #14243a;
+    font-family: inherit;
+    font-size: 13.5px;
+}
+
+[data-theme="dark"] .pr-card select,
+[data-theme="dark"] .pr-card input {
+    border-color: rgba(255, 255, 255, .14);
+    background: #1b2533;
+    color: #e6edf6;
+}
+
+.pr-card button {
+    height: 38px;
+    margin-top: 6px;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #2160a0, #163f6b);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* ---------------------------------------------------------------------------
+   2. The sheets
+   --------------------------------------------------------------------------- */
+.sheet {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    width: var(--pw, 210mm);
+    height: calc(var(--ph, 297mm) - .5mm);
+    padding: var(--pm, 14mm);
+    overflow: hidden;
+    background: #ffffff;
+    color: #111a24;
+    font-size: var(--pf, 10pt);
+    line-height: 1.35;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, .22);
+}
+
+.sheet-head {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 3.5mm;
+    margin-bottom: 4mm;
+    padding-bottom: 2.5mm;
+    border-bottom: .5mm solid #1a4d80;
+}
+
+.sheet-head img {
+    display: block;
+    width: 23mm;
+    height: 10.8mm;
+    object-fit: contain;
+}
+
+.sheet-brand {
+    display: grid;
+    line-height: 1.15;
+}
+
+.sheet-brand strong {
+    color: #14243a;
+    font-size: 13pt;
+    font-weight: 800;
+    letter-spacing: .14em;
+}
+
+.sheet-brand span { font-size: 7.5pt; font-weight: 600; }
+.sheet-brand small { color: #5c6773; font-size: 6.5pt; }
+
+.sheet-title {
+    display: grid;
+    margin-left: auto;
+    min-width: 0;
+    text-align: right;
+    line-height: 1.2;
+}
+
+.sheet-title strong { font-size: 10.5pt; }
+
+.sheet-title span {
+    overflow: hidden;
+    color: #5c6773;
+    font-size: 7.5pt;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sheet-nohead .sheet-head { display: none; }
+
+.sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.sheet-foot {
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: space-between;
+    gap: 4mm;
+    margin-top: 3mm;
+    padding-top: 1.8mm;
+    border-top: .2mm solid #c9d1db;
+    color: #5c6773;
+    font-size: 7pt;
+}
+
+.no-pnum .sheet-num { display: none; }
+
+/* --- what goes on a sheet --- */
+.pr-doc-title { margin: 0 0 4mm; }
+
+.pr-doc-title h1 {
+    margin: 0;
+    color: #14243a;
+    font-size: 1.6em;
+    line-height: 1.15;
+}
+
+.pr-doc-title p {
+    margin: 1mm 0 0;
+    color: #5c6773;
+    font-size: .95em;
+}
+
+.pr-h {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4mm;
+    margin: 5mm 0 2mm;
+    padding-bottom: 1mm;
+    border-bottom: .3mm solid #1a4d80;
+    color: #14243a;
+    font-size: 1.15em;
+}
+
+.pr-h:first-child { margin-top: 0; }
+
+.pr-h small {
+    color: #5c6773;
+    font-size: .78em;
+    font-weight: 400;
+}
+
+.pr-muted { color: #7a8491; }
+
+.pr-code {
+    font-family: Consolas, "Courier New", monospace;
+    font-weight: 600;
+}
+
+.nw { white-space: nowrap; }
+
+table.pt,
+.pr-embed table {
+    width: 100%;
+    margin: 0 0 3mm;
+    border-collapse: collapse;
+    font-size: .93em;
+    font-variant-numeric: tabular-nums;
+}
+
+table.pt th,
+table.pt td,
+.pr-embed th,
+.pr-embed td {
+    padding: 1.1mm 1.8mm;
+    border: .2mm solid #c9d1db;
+    text-align: left;
+    vertical-align: top;
+}
+
+table.pt thead th,
+.pr-embed thead th {
+    background: #e8eef5;
+    color: #14243a;
+    font-size: .9em;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+}
+
+table.pt tbody tr:nth-child(even) td { background: #f6f8fb; }
+
+table.pt tfoot th,
+table.pt tfoot td,
+.pr-embed tfoot th,
+.pr-embed tfoot td { background: #e8eef5; }
+
+table.pt .num,
+.pr-embed .num { text-align: right; }
+
+table.pt tr { break-inside: avoid; }
+
+table.pt tr.pr-subtotal td {
+    background: #eef3f8 !important;
+    font-weight: 600;
+}
+
+/* The details: label, value, label, value. */
+table.pt-kv th {
+    width: 17%;
+    background: #f1f5f9;
+    color: #22303f;
+    font-weight: 600;
+}
+
+table.pt-kv td { width: 33%; }
+table.pt-kv tbody tr:nth-child(even) td { background: transparent; }
+
+/* An event or transformer's own title line. */
+.pr-ev-title {
+    margin: 0 0 2.5mm;
+    padding: 2mm 3mm;
+    border-left: 1mm solid #1a4d80;
+    background: #f1f5f9;
+}
+
+.pr-ev-title .pr-code { font-size: 1.35em; }
+.pr-ev-type { font-size: 1.1em; font-weight: 600; }
+
+.pr-ev-meta {
+    margin-top: .8mm;
+    color: #4a5b74;
+    font-size: .85em;
+}
+
+.pr-status {
+    display: inline-block;
+    padding: 0 2mm;
+    border: .2mm solid #8a94a3;
+    border-radius: 3mm;
+    font-weight: 700;
+    font-size: .92em;
+    text-transform: uppercase;
+}
+
+.pr-st-completed { border-color: #15803d; color: #15803d; }
+.pr-st-pending   { border-color: #b45309; color: #b45309; }
+.pr-st-cancelled { border-color: #6b7280; color: #6b7280; }
+.pr-st-created   { border-color: #1a4d80; color: #1a4d80; }
+
+.pr-alert {
+    margin: 0 0 3mm;
+    padding: 2mm 3mm;
+    border-left: 1mm solid #b91c1c;
+    background: #fdecec;
+    color: #7f1d1d;
+}
+
+.pr-sep {
+    margin: 5mm 0 4mm;
+    border-top: .3mm dashed #9aa5b1;
+}
+
+.pr-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(30mm, 1fr));
+    gap: 2mm;
+    margin: 0 0 3mm;
+}
+
+.pr-tile {
+    padding: 1.6mm 2.5mm;
+    border: .2mm solid #c9d1db;
+    border-radius: 1.5mm;
+    background: #f8fafc;
+}
+
+.pr-tile span {
+    display: block;
+    color: #5c6773;
+    font-size: .74em;
+    font-weight: 600;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+.pr-tile strong {
+    display: block;
+    color: #14243a;
+    font-size: 1.3em;
+}
+
+.pr-total {
+    margin: 0 0 3mm;
+    text-align: right;
+}
+
+.pr-empty {
+    margin: 0 0 3mm;
+    color: #7a8491;
+    font-style: italic;
+}
+
+/* Cables and Load Reading come from the site's own render functions; these
+   rules make their markup read as plain printed tables. */
+.pr-embed { margin: 0 0 3mm; }
+.pr-embed .panel-body { padding: 0; }
+.pr-embed .table-wrap { overflow: visible; }
+.pr-embed .field-hint { color: #7a8491; }
+.pr-embed .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.pr-embed .form-row { margin: 0 0 2mm; }
+.pr-embed label { display: block; margin: 0 0 1mm; font-weight: 700; }
+.pr-embed tbody th { background: #f1f5f9; font-weight: 600; text-transform: none; }
+
+/* ---------------------------------------------------------------------------
+   Narrow screens: settings above the preview
+   --------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+    .pr-layout { grid-template-columns: 1fr; }
+
+    .pr-settings {
+        position: static;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid #ccd4de;
+    }
+
+    .pr-preview { padding: 14px 10px; }
+
+    .pr-bar { flex-wrap: wrap; gap: 8px 12px; }
+    .pr-bar-title { flex: 1 1 140px; }
+    .pr-count { margin-left: 0; }
+    .pr-print { margin-left: auto; }
+}
+
+/* ---------------------------------------------------------------------------
+   Printing: only the sheets, one per page, at full size.
+   --------------------------------------------------------------------------- */
+@media print {
+    html, body, body.pr-body { background: #ffffff !important; }
+
+    .pr-bar,
+    .pr-settings,
+    .pr-notice { display: none !important; }
+
+    .pr-layout { display: block; min-height: 0; }
+    .pr-preview { padding: 0; overflow: visible; }
+
+    .pr-pages {
+        display: block;
+        zoom: 1 !important;
+    }
+
+    .sheet {
+        margin: 0;
+        box-shadow: none;
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .sheet:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+/* From / To dates: one under the other, so the date boxes keep their width. */
+.ps-dates { display: grid; gap: 10px; }
+.pr-settings input[type="date"] { min-width: 0; }

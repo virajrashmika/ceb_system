@@ -62,6 +62,9 @@ $filterKva = isset($_GET['kva']) ? (int)$_GET['kva'] : 0;
             <?php if ($filterCsc > 0 || $filterKva > 0) { ?>
                 <a href="transformers.php" class="action-link">Clear</a>
             <?php } ?>
+
+            <a href="print.php?type=csc&amp;csc=<?php echo (int)$filterCsc; ?>&amp;kva=<?php echo (int)$filterKva; ?>"
+               class="btn btn-i btn-secondary tx-print"><?php echo btnIcon('print'); ?>Print / PDF</a>
         </form>
     </div>
 
@@ -73,6 +76,8 @@ $filterKva = isset($_GET['kva']) ? (int)$_GET['kva'] : 0;
         <table class="data plain-table">
             <thead>
                 <tr>
+                    <th class="sel-col"><input type="checkbox" id="tx-selall"
+                        aria-label="Select every transformer shown" title="Select every transformer shown"></th>
                     <th>S/N</th>
                     <th>Substation Name</th>
                     <th>Serial No</th>
@@ -117,7 +122,7 @@ $filterKva = isset($_GET['kva']) ? (int)$_GET['kva'] : 0;
             $result = $stmt->get_result();
 
             if ($result->num_rows == 0) {
-                echo "<tr><td colspan='5'><div class='table-empty'>No transformers match these filters.</div></td></tr>";
+                echo "<tr><td colspan='6'><div class='table-empty'>No transformers match these filters.</div></td></tr>";
             }
 
             while ($row = $result->fetch_assoc()) {
@@ -131,6 +136,12 @@ $filterKva = isset($_GET['kva']) ? (int)$_GET['kva'] : 0;
                    keyboard and "open in new tab" keep working and the row is
                    not something only a mouse can press. */
                 echo "<tr data-href='transformer.php?id=$id'>";
+
+                /* A tick box to choose transformers for Print / PDF, the same
+                   as on the Event Register. The row's click handler
+                   (footer.php) leaves clicks on inputs alone. */
+                echo "<td class='sel-col'><input type='checkbox' class='tx-sel' value='" . (int)$id . "'"
+                   . " aria-label='Select " . htmlspecialchars($row['transformer_code'], ENT_QUOTES) . " for printing'></td>";
 
                 echo "<td data-label='S/N' class='code-cell'><a href='transformer.php?id=$id'>"
                    . htmlspecialchars($row['transformer_code']) . "</a></td>";
@@ -159,5 +170,53 @@ $filterKva = isset($_GET['kva']) ? (int)$_GET['kva'] : 0;
         </table>
     </div>
 </div>
+
+<?php /* Shown once a transformer is ticked: how many, and Print / PDF for them. */ ?>
+<div class="ev-printbar" id="tx-printbar" hidden role="region" aria-label="Selected transformers">
+    <span class="ev-printbar-count" id="tx-selcount">0 selected</span>
+    <a href="print.php?type=csc" class="btn btn-small btn-i btn-edit" id="tx-print-sel"><?php
+        echo btnIcon('print'); ?>Print / PDF</a>
+    <button type="button" class="btn btn-small btn-secondary" id="tx-sel-clear">Clear</button>
+</div>
+
+<script>
+(function () {
+    var all   = document.getElementById('tx-selall');
+    var bar   = document.getElementById('tx-printbar');
+    var count = document.getElementById('tx-selcount');
+    var go    = document.getElementById('tx-print-sel');
+    var clear = document.getElementById('tx-sel-clear');
+    if (!all || !bar) { return; }
+
+    function boxes() { return document.querySelectorAll('input.tx-sel'); }
+
+    function update() {
+        var ids = [], shown = 0;
+        boxes().forEach(function (b) {
+            shown++;
+            if (b.checked) { ids.push(b.value); }
+            b.closest('tr').classList.toggle('is-selected', b.checked);
+        });
+        bar.hidden = ids.length === 0;
+        count.textContent = ids.length + (ids.length === 1 ? ' transformer selected' : ' transformers selected');
+        go.href = 'print.php?type=csc&ids=' + ids.join(',');
+        all.checked = shown > 0 && ids.length === shown;
+        all.indeterminate = ids.length > 0 && ids.length < shown;
+    }
+
+    all.addEventListener('change', function () {
+        boxes().forEach(function (b) { b.checked = all.checked; });
+        update();
+    });
+    document.addEventListener('change', function (e) {
+        if (e.target.classList && e.target.classList.contains('tx-sel')) { update(); }
+    });
+    clear.addEventListener('click', function () {
+        boxes().forEach(function (b) { b.checked = false; });
+        update();
+    });
+    update();   // a browser that kept ticks across Back gets its bar back
+})();
+</script>
 
 <?php include 'footer.php'; ?>

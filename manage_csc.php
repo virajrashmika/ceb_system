@@ -36,7 +36,7 @@ $rows = $conn->query(
     <div class="message message-success"><?php echo htmlspecialchars($message); ?></div>
 <?php } ?>
 
-<p><a href="add_csc.php" class="btn">Add CSC</a></p>
+<p><a href="add_csc.php" class="btn btn-i btn-add"><?php echo btnIcon('add'); ?>Add CSC</a></p>
 
 <div class="panel">
     <div class="panel-head">

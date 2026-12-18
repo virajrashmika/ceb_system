@@ -100,7 +100,7 @@ include 'header.php';
                 <input type="hidden" name="csc_name"   value="<?php echo htmlspecialchars($_POST['csc_name']); ?>">
                 <input type="hidden" name="csc_code"   value="<?php echo htmlspecialchars($_POST['csc_code']); ?>">
                 <input type="hidden" name="area_id"    value="<?php echo (int)$_POST['area_id']; ?>">
-                <button type="submit" class="btn">Restore this CSC</button>
+                <button type="submit" class="btn btn-i btn-add"><?php echo btnIcon('restore'); ?>Restore this CSC</button>
             </form>
         <?php } ?>
     </div>

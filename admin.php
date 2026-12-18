@@ -12,7 +12,19 @@ $escape = function ($value) {
 
 $pendingDeletes = pendingEventDeleteCount($conn);
 
+/* The Team Workload card carries the team's open count; the people and
+   their figures are on team_workload.php. */
+$teamOpen = 0;
+foreach (workloadFor($conn, array_keys(eventAssignees($conn))) as $w) { $teamOpen += $w['open']; }
+
 $tools = array(
+    array(
+        'title' => 'Home',
+        'description' => 'Search transformers and see them by area.',
+        'label' => 'Main page',
+        'href' => 'index.php',
+        'icon' => '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>'
+    ),
     array(
         'title' => 'Control Panel',
         'description' => 'Switch rules on or off and set time limits.',
@@ -26,6 +38,13 @@ $tools = array(
         'label' => 'People & access',
         'href' => 'manage_users.php',
         'icon' => '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>'
+    ),
+    array(
+        'title' => 'Team Workload',
+        'description' => 'See the events each ES has open and completed.',
+        'label' => $teamOpen . ' open events',
+        'href' => 'team_workload.php',
+        'icon' => '<path d="M3 3v18h18"/><path d="M7 15v3M11 11v7M15 7v11M19 12v6"/>'
     ),
     array(
         'title' => 'Add Transformer',
@@ -86,7 +105,7 @@ $tools = array(
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Admin Panel — CEB System</title>
     <link rel="icon" type="image/png" href="images/ceb-logo1.png">
-    <link rel="stylesheet" href="admin.css?v=4">
+    <link rel="stylesheet" href="admin.css?v=9">
     <script>
     (function () {
         try {
@@ -104,7 +123,8 @@ $tools = array(
         <a class="brand" href="index.php" aria-label="CEB System home">
             <img src="images/ceb-logo1.png" alt="">
             <span class="brand-copy">
-                <strong>EDL Substation System</strong>
+                <strong>TDM</strong>
+                <span class="brand-full">Transformer Data Management System</span>
                 <small>CEB · Uva Province</small>
             </span>
         </a>
@@ -117,7 +137,7 @@ $tools = array(
             <div class="profile-pill">
                 <span class="profile-copy">
                     <strong><?php echo $escape($userName); ?></strong>
-                    <small><?php echo $escape($userRole); ?></small>
+                    <small class="role-pill <?php echo roleClass($_SESSION['role'] ?? ''); ?>"><?php echo $escape($userRole); ?></small>
                 </span>
                 <a class="logout-link" href="logout.php">Logout</a>
             </div>
@@ -137,6 +157,20 @@ $tools = array(
         <section class="intro" aria-labelledby="page-title">
             <div>
                 <p class="eyebrow">Admin Panel</p>
+                <?php /* Back to the page you came from on this site, or Home. */
+                $adminBack = 'index.php';
+                if (!empty($_SERVER['HTTP_REFERER'])
+                    && parse_url($_SERVER['HTTP_REFERER'], PHP_URL_HOST) === $_SERVER['HTTP_HOST']
+                    && basename((string)parse_url($_SERVER['HTTP_REFERER'], PHP_URL_PATH)) !== 'admin.php') {
+                    $adminBack = $_SERVER['HTTP_REFERER'];
+                } ?>
+                <a href="<?php echo htmlspecialchars($adminBack); ?>" class="back-link">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>
+                    </svg>
+                    <span>Back</span>
+                </a>
            
             </div>
             <?php if ($pendingDeletes > 0) { ?>
@@ -187,8 +221,8 @@ $tools = array(
     </main>
 
     <footer class="page-footer">
-        <span>&copy; 2026 Ceylon Electricity Board</span>
-        <span>Internal system · Uva Province, Sri Lanka</span>
+        <span>&copy; 2026 Electricity Distribution Lanka</span>
+        <span>Uva Province, Sri Lanka</span>
     </footer>
 
     <script>

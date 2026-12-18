@@ -378,7 +378,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && !$saveStopped) {
 // Load the job
 $lrReady = loadReadingReady($conn);
 $stmt = $conn->prepare(
-    "SELECT t.*, tx.transformer_code, tx.capacity_kva AS tx_capacity,
+    "SELECT t.*, tx.transformer_code, tx.capacity_kva AS tx_capacity, tx.csc_id AS main_csc_id,
             tx.substation_name, tx.transformer_type,"
             . ($lrReady ? " tx.lt_feeders," : "") . "
             csc.csc_name, csc.csc_code, areas.area_name, ty.type_name, ty.type_code,
@@ -417,13 +417,15 @@ if ($postedExtraTx !== null && $saveStopped) {
 $txCountShown = ($postedExtraTx !== null && $saveStopped && txCountFromPost($_POST))
               ? txCountFromPost($_POST) : max(2, count($extraTxShown) + 1);
 
+/* Every transformer in the register except T1 — each box has its own CSC
+   box, since a job can take in a transformer from the next CSC — plus any
+   the event already carries that has since been removed. */
 $extraTxList = array();
 $listed      = array();
-$lq = $conn->prepare("SELECT tx.transformer_id, tx.transformer_code, tx.substation_name, tx.capacity_kva
+$lq = $conn->prepare("SELECT tx.transformer_id, tx.transformer_code, tx.substation_name,
+                             tx.capacity_kva, tx.csc_id
                       FROM transformers tx
-                      JOIN transformers main ON main.transformer_id = ?
-                      WHERE tx.csc_id = main.csc_id AND " . txActiveSql('tx') . "
-                        AND tx.transformer_id <> main.transformer_id
+                      WHERE " . txActiveSql('tx') . " AND tx.transformer_id <> ?
                       ORDER BY tx.transformer_code");
 $lq->bind_param("i", $task['transformer_id']);
 $lq->execute();
@@ -432,14 +434,16 @@ while ($l = $lRes->fetch_assoc()) {
     $extraTxList[] = array('id'   => (int)$l['transformer_id'],
                            'code' => $l['transformer_code'],
                            'name' => (string)$l['substation_name'],
-                           'kva'  => (int)$l['capacity_kva']);
+                           'kva'  => (int)$l['capacity_kva'],
+                           'csc'  => (int)$l['csc_id']);
     $listed[(int)$l['transformer_id']] = true;
 }
 $lq->close();
 foreach ($extraTxNow as $x) {
     if (!isset($listed[(int)$x['id']])) {
         $extraTxList[] = array('id' => (int)$x['id'], 'code' => $x['code'],
-                               'name' => (string)$x['substation'], 'kva' => 0);
+                               'name' => (string)$x['substation'], 'kva' => 0,
+                               'csc'  => (int)$x['csc_id']);
     }
 }
 
@@ -571,9 +575,9 @@ include 'header.php';
                 </div>
                 <div class="form-col last">
                     <div class="form-row">
-                        <label>Transformer T1</label>
+                        <label for="tx-fixed">Transformer T1</label>
                         <div class="tx-line">
-                            <input type="text" readonly
+                            <input type="text" id="tx-fixed" readonly
                                    value="<?php echo htmlspecialchars($task['transformer_code']
                                        . (trim((string)$task['substation_name']) !== ''
                                           ? ' — ' . $task['substation_name'] : '')); ?>">
@@ -581,7 +585,7 @@ include 'header.php';
                         </div>
                         <span class="field-hint">Capacity before this event: <?php echo (int)$task['capacity_before']; ?> kVA.</span>
                     </div>
-                    <?php renderExtraTransformerRows($extraTxShown); ?>
+                    <?php renderExtraTransformerRows($conn, $extraTxShown); ?>
                 </div>
             </div>
 
@@ -789,7 +793,7 @@ include 'header.php';
 <?php loadReadingScript(); ?>
 <?php extraTransformerScript(); ?>
 
-extraTxFill(<?php echo json_encode($extraTxList); ?>);
+extraTxSetup(<?php echo json_encode($extraTxList); ?>, '<?php echo (int)$task['main_csc_id']; ?>');
 extraTxInit();
 updateForm();
 </script>

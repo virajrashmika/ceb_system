@@ -77,6 +77,46 @@ function assignableRoles() {
  * What to call a role on screen. An unknown code — one typed straight into
  * the database — comes back as itself rather than as a blank.
  */
+/**
+ * The CSS class that colours a role: rc-admin, rc-es, rc-clerk ...
+ * Each role has its own colour (style.css, "Role colours"), so who is
+ * signed in can be told at a glance. Unknown codes fall back to grey.
+ */
+function roleClass($role) {
+    $r = preg_replace('/[^a-z]/', '', strtolower(trim((string)$role)));
+    return 'rc-' . ($r !== '' ? $r : 'none');
+}
+
+/** Up to two initials for the round badge: "System Admin" -> "SA". */
+function nameInitials($name) {
+    $words = preg_split('/[\s.]+/', trim((string)$name), -1, PREG_SPLIT_NO_EMPTY);
+    if (!$words) { return '?'; }
+    $first = mb_substr($words[0], 0, 1, 'UTF-8');
+    $last  = count($words) > 1 ? mb_substr($words[count($words) - 1], 0, 1, 'UTF-8') : '';
+    return mb_strtoupper($first . $last, 'UTF-8');
+}
+
+/**
+ * The round icon at the front of an action button. Put it inside the
+ * button, before the words:  <a class="btn btn-i btn-add">btnIcon('add') Add</a>
+ */
+function btnIcon($kind) {
+    $paths = array(
+        'add'     => '<path d="M12 5v14"/><path d="M5 12h14"/>',
+        'edit'    => '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+        'delete'  => '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+        'restore' => '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+        'check'   => '<path d="M20 6 9 17l-5-5"/>',
+        'close'   => '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+        'unlock'  => '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.9-1"/>',
+        'print'   => '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+    );
+    return '<span class="btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"'
+         . ' stroke="currentColor" stroke-width="2.4" stroke-linecap="round"'
+         . ' stroke-linejoin="round">' . $paths[$kind] . '</svg></span>';
+}
+
+
 function roleLabel($role) {
     $all = userRoles();
     $role = strtolower(trim((string)$role));
@@ -483,6 +523,139 @@ function eventAssignees(mysqli $conn) {
     $list = array();
     while ($u = $res->fetch_assoc()) { $list[(int)$u['user_id']] = $u['full_name']; }
     return $list;
+}
+
+
+/* ===========================================================================
+   Workload: what each person has on their plate.
+
+   Used by the ES home page ("My Work") and the Admin Panel ("Team
+   Workload"). Counted from the tasks table every time, deleted events left
+   out.
+
+   "Open" is every event that is neither Completed nor Cancelled — in
+   practice Created and Pending. Most of the office's events are Created,
+   so Pending alone would miss nearly all of the work still to do.
+   =========================================================================== */
+
+/** SQL for "this event is still open", for a statuses row aliased $s. */
+function eventOpenSql($s = 's') {
+    return "COALESCE($s.status_name, '') NOT IN ('Completed', 'Cancelled')";
+}
+
+
+/**
+ * For each user id: total, open, completed and cancelled events assigned
+ * to them, how many events they added themselves, and the work types they
+ * are given most, as array of array(name, count), most first.
+ */
+function workloadFor(mysqli $conn, array $userIds) {
+
+    $ids = array();
+    foreach ($userIds as $u) { if ((int)$u > 0) { $ids[(int)$u] = (int)$u; } }
+
+    $out = array();
+    foreach ($ids as $u) {
+        $out[$u] = array('total' => 0, 'open' => 0, 'done' => 0, 'cancelled' => 0,
+                         'added' => 0, 'types' => array());
+    }
+    if (!$ids) { return $out; }
+    $in = implode(',', $ids);
+
+    $res = $conn->query(
+        "SELECT t.assigned_to AS uid, COUNT(*) AS total,
+                SUM(" . eventOpenSql('s') . ") AS open_n,
+                SUM(s.status_name = 'Completed') AS done_n,
+                SUM(s.status_name = 'Cancelled') AS cancelled_n
+         FROM tasks t
+         LEFT JOIN statuses s ON t.status_id = s.status_id
+         WHERE t.is_deleted = 0 AND t.assigned_to IN ($in)
+         GROUP BY t.assigned_to");
+    while ($r = $res->fetch_assoc()) {
+        $u = (int)$r['uid'];
+        $out[$u]['total']     = (int)$r['total'];
+        $out[$u]['open']      = (int)$r['open_n'];
+        $out[$u]['done']      = (int)$r['done_n'];
+        $out[$u]['cancelled'] = (int)$r['cancelled_n'];
+    }
+
+    $res = $conn->query(
+        "SELECT created_by AS uid, COUNT(*) AS n FROM tasks
+         WHERE is_deleted = 0 AND created_by IN ($in) GROUP BY created_by");
+    while ($r = $res->fetch_assoc()) { $out[(int)$r['uid']]['added'] = (int)$r['n']; }
+
+    $res = $conn->query(
+        "SELECT t.assigned_to AS uid, COALESCE(ty.type_name, 'Not decided yet') AS name,
+                COUNT(*) AS n, ty.type_id
+         FROM tasks t
+         LEFT JOIN task_types ty ON t.type_id = ty.type_id
+         WHERE t.is_deleted = 0 AND t.assigned_to IN ($in)
+         GROUP BY t.assigned_to, ty.type_id, ty.type_name
+         ORDER BY t.assigned_to, n DESC, name");
+    while ($r = $res->fetch_assoc()) {
+        // array(name, count, type_id or 0 when not decided yet)
+        $out[(int)$r['uid']]['types'][] = array($r['name'], (int)$r['n'], (int)$r['type_id']);
+    }
+
+    return $out;
+}
+
+
+/**
+ * The colour of a work type in the work-type bars. Every type keeps the
+ * same colour on every page and for every person, so Low Voltage on one
+ * ES's card is the same colour as on the next.
+ *
+ * Colours are handed out in a fixed order — the work types still offered
+ * first, by type_id, then the retired ones — so a colour never moves when
+ * the counts change. Sixteen colours cover every type in use today; a type
+ * added later takes the next one. Green is left out on purpose: green means
+ * "completed" on these pages. An event with no work type yet is grey.
+ *
+ * Today that gives: Other slate, Low Voltage blue, Transformer Shifting
+ * brown, Retail Connection magenta, Augmentation orange, Multiple
+ * Connection purple, RE Scheme wine, ABC Conversion pink, Load Reading sky
+ * blue, T/F Failure red, Bulk Connection indigo, Solar Connection amber,
+ * Land Sale tan, Load Sharing cyan, New Feeder periwinkle.
+ */
+function workTypeColor(mysqli $conn, $typeId) {
+
+    static $pos = null;
+    $palette = array('#5f6f86', '#2f6fb2', '#8a5a3c', '#b04fb5', '#e87939', '#7b5cc4',
+                     '#9a3f5f', '#c2507f', '#2b9ccf', '#c8463d', '#3f4fb0', '#e0a100',
+                     '#a0785a', '#1f8fa6', '#7d8fb3', '#9aa3ad');
+
+    if ($pos === null) {
+        $pos = array();
+        $i   = 0;
+        $res = $conn->query("SELECT type_id FROM task_types ORDER BY is_active DESC, type_id");
+        while ($r = $res->fetch_assoc()) { $pos[(int)$r['type_id']] = $i++; }
+    }
+
+    $typeId = (int)$typeId;
+    return isset($pos[$typeId]) ? $palette[$pos[$typeId] % count($palette)] : '#8a94a3';
+}
+
+
+/** The open events assigned to one person, newest first. */
+function openEventsFor(mysqli $conn, int $userId, int $limit = 8) {
+
+    $st = $conn->prepare(
+        "SELECT t.task_id, t.task_date, t.date_created, t.request_id,
+                tx.transformer_code, tx.substation_name,
+                ty.type_name, s.status_name
+         FROM tasks t
+         LEFT JOIN transformers tx ON t.transformer_id = tx.transformer_id
+         LEFT JOIN task_types ty   ON t.type_id = ty.type_id
+         LEFT JOIN statuses s      ON t.status_id = s.status_id
+         WHERE t.is_deleted = 0 AND t.assigned_to = ? AND " . eventOpenSql('s') . "
+         ORDER BY COALESCE(t.task_date, DATE(t.date_created)) DESC, t.task_id DESC
+         LIMIT ?");
+    $st->bind_param("ii", $userId, $limit);
+    $st->execute();
+    $rows = $st->get_result()->fetch_all(MYSQLI_ASSOC);
+    $st->close();
+    return $rows;
 }
 
 
@@ -2861,11 +3034,17 @@ function renderTaskHistory(mysqli $conn, int $transformerId,
 
     $stmt = $conn->prepare(
         "SELECT t.task_id, t.task_date, t.date_created, t.request_id, t.rid,
-                ty.type_name, ty.description AS type_desc,
-                u.full_name AS assigned_name
+                ty.type_name, ty.type_code, ty.description AS type_desc,
+                u.full_name AS assigned_name,
+                t.transformer_id AS main_id, mt.transformer_code AS main_code,
+                (SELECT GROUP_CONCAT(xt.transformer_code ORDER BY x.position SEPARATOR ', ')
+                   FROM task_transformers x
+                   JOIN transformers xt ON x.transformer_id = xt.transformer_id
+                  WHERE x.task_id = t.task_id) AS extra_codes
          FROM tasks t
-         LEFT JOIN task_types ty ON t.type_id = ty.type_id
-         LEFT JOIN users u       ON t.assigned_to = u.user_id
+         LEFT JOIN task_types ty   ON t.type_id = ty.type_id
+         LEFT JOIN users u         ON t.assigned_to = u.user_id
+         LEFT JOIN transformers mt ON t.transformer_id = mt.transformer_id
          WHERE (t.transformer_id = ?
                 OR t.task_id IN (SELECT task_id FROM task_transformers
                                  WHERE transformer_id = ?))
@@ -2914,10 +3093,23 @@ function renderTaskHistory(mysqli $conn, int $transformerId,
         echo "<td data-label='RID'>" . (trim((string)$j['rid']) !== ''
                 ? htmlspecialchars($j['rid']) : $dash) . "</td>";
 
+        /* On an event with more than one transformer, say how this one is
+           in it: for Load Sharing, T1 shares its load to the others. */
+        $with = '';
+        $isLsh = ($j['type_code'] === 'LSH');
+        if ((int)$j['main_id'] !== $transformerId) {
+            $with = ($isLsh ? 'Takes load from ' : 'With ')
+                  . (string)$j['main_code'] . ' (T1)';
+        } elseif (trim((string)$j['extra_codes']) !== '') {
+            $with = ($isLsh ? 'Shares load to ' : 'With ') . $j['extra_codes'];
+        }
+
         echo "<td data-label='Work Type'"
            . ($j['type_desc'] ? " title='" . htmlspecialchars($j['type_desc']) . "'" : "")
            . ">" . (trim((string)$j['type_name']) !== ''
-                    ? htmlspecialchars($j['type_name']) : $dash) . "</td>";
+                    ? htmlspecialchars($j['type_name']) : $dash)
+           . ($with !== '' ? "<span class='field-hint'>" . htmlspecialchars($with) . "</span>" : "")
+           . "</td>";
 
         echo "<td data-label='Assigned To'>" . ($j['assigned_name']
                 ? htmlspecialchars($j['assigned_name'])
@@ -3119,16 +3311,19 @@ function maxEventTransformers() { return 5; }
 
 /**
  * The extra transformers on one event, in the order they were entered.
- * Each row: position, id, code, substation, csc_id, is_removed (1 or 0).
+ * Each row: position, id, code, substation, csc_id, csc_name, csc_code,
+ * is_removed (1 or 0).
  */
 function eventExtraTransformers(mysqli $conn, int $taskId) {
 
     $stmt = $conn->prepare(
         "SELECT x.position, tx.transformer_id AS id, tx.transformer_code AS code,
                 tx.substation_name AS substation, tx.csc_id,
+                c.csc_name, c.csc_code,
                 (NOT " . txActiveSql('tx') . ") AS is_removed
          FROM task_transformers x
          JOIN transformers tx ON x.transformer_id = tx.transformer_id
+         LEFT JOIN csc c      ON tx.csc_id = c.csc_id
          WHERE x.task_id = ?
          ORDER BY x.position"
     );
@@ -3300,8 +3495,41 @@ function renderTxCountRow(mysqli $conn, int $count) {
     }
     echo   "</select>"
        .   "<span class='field-hint'>How many transformers share the load."
-       .   " Choose each one under Transformer T1.</span>"
+       .   " Choose each one, and its CSC, under Transformer T1.</span>"
+       .   "<div id='lsh-summary' class='lsh-summary' style='display:none' aria-live='polite'></div>"
        . "</div>";
+}
+
+
+/**
+ * The CSCs for the CSC box beside each of Transformer T2 to T5, grouped by
+ * area the way the main CSC list is ordered. The box is narrow, so each
+ * option is the CSC's name and code and the area is the group heading.
+ */
+function extraTxCscOptions(mysqli $conn) {
+
+    static $html = null;
+    if ($html !== null) { return $html; }
+
+    $res = $conn->query("SELECT csc.csc_id, csc.csc_name, csc.csc_code, areas.area_name
+                         FROM csc
+                         LEFT JOIN areas ON csc.area_id = areas.area_id
+                         WHERE csc.is_deleted = 0
+                         ORDER BY areas.area_name, csc.csc_name");
+    $html  = "<option value=''>-- CSC --</option>";
+    $group = null;
+    while ($c = $res->fetch_assoc()) {
+        $area = (string)$c['area_name'];
+        if ($area !== $group) {
+            if ($group !== null) { $html .= "</optgroup>"; }
+            $html .= "<optgroup label='" . htmlspecialchars($area !== '' ? $area : 'No area', ENT_QUOTES) . "'>";
+            $group = $area;
+        }
+        $html .= "<option value='" . (int)$c['csc_id'] . "'>"
+               . htmlspecialchars($c['csc_name'] . " (" . $c['csc_code'] . ")") . "</option>";
+    }
+    if ($group !== null) { $html .= "</optgroup>"; }
+    return $html;
 }
 
 
@@ -3313,15 +3541,20 @@ function renderTxCountRow(mysqli $conn, int $count) {
  * transformer event looks exactly as it did. They are printed inside the
  * same column as T1, so they line up underneath it. (Two to a line, across
  * both columns, was tried and turned down: the office wants every
- * transformer on the one side.) The options themselves are filled in by
- * the script, from the same list as Transformer T1.
+ * transformer on the one side.)
+ *
+ * Each has a CSC box of its own in front of it, because a job can take in
+ * a transformer from the next CSC. It starts on T1's CSC. The CSC box is
+ * only a filter and is not saved: a transformer's CSC is already in the
+ * register. The options themselves are filled in by the script.
  *
  * $chosen is the ids to show selected, in order (after a failed save, or
  * the ones an event already carries).
  */
-function renderExtraTransformerRows(array $chosen) {
+function renderExtraTransformerRows(mysqli $conn, array $chosen) {
 
     $chosen = array_values($chosen);
+    $cscs   = extraTxCscOptions($conn);
 
     for ($i = 0; $i < maxEventTransformers() - 1; $i++) {
         $n   = $i + 2;
@@ -3330,10 +3563,15 @@ function renderExtraTransformerRows(array $chosen) {
            .   "<label for='tx" . $n . "'>Transformer T" . $n
            .     " <span class='req extra-tx-req' style='display:none'>*</span></label>"
            .   "<div class='tx-line'>"
-           .     "<select id='tx" . $n . "' name='extra_tx[]' class='extra-tx-select'"
-           .       " data-chosen='" . $val . "'>"
-           .       "<option value=''>-- None --</option>"
-           .     "</select>"
+           .     "<div class='extra-tx-pair'>"
+           .       "<select class='extra-tx-csc' aria-label='CSC of Transformer T" . $n . "'>"
+           .         $cscs
+           .       "</select>"
+           .       "<select id='tx" . $n . "' name='extra_tx[]' class='extra-tx-select'"
+           .         " data-chosen='" . $val . "'>"
+           .         "<option value=''>-- Select transformer --</option>"
+           .       "</select>"
+           .     "</div>"
            .     "<button type='button' class='tx-icon-btn extra-tx-remove'"
            .       " title='Remove Transformer T" . $n . "' aria-label='Remove Transformer T" . $n . "'>"
            .       "<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor'"
@@ -3365,12 +3603,18 @@ function renderExtraTransformerAddButton() {
 /**
  * The script behind renderExtraTransformerRows(). Defines:
  *
- *   extraTxFill(list)  - refill every extra box from a list of
- *                        {id, code, kva}; keeps whatever each box had chosen.
+ *   extraTxSetup(list, mainCsc) - hand over every transformer the boxes may
+ *                        offer, as {id, code, name, kva, csc}, and T1's CSC.
+ *                        Each box starts on its own transformer's CSC, or
+ *                        on T1's when it has none yet.
+ *   extraTxMainCsc(csc) - T1's CSC has changed: the empty boxes follow it.
  *   extraTxInit()      - hide the empty boxes and wire up Add and Remove.
  *                        For Load Sharing, the Number of Transformers box
- *                        decides instead how many boxes are shown.
+ *                        decides instead how many boxes are shown, and the
+ *                        form shows — and asks before saving — which
+ *                        transformer shares its load to which.
  *
+ * T1 is the select#tx on Add Event, or the read-only #tx-fixed on Edit Event.
  * Printed inside a <script> block that the page already has open.
  */
 function extraTransformerScript() { ?>
@@ -3383,24 +3627,69 @@ function txLabel(t) {
          + (t.kva ? ' (' + t.kva + ' kVA)' : '');
 }
 
-function extraTxFill(list) {
-    var sels = document.querySelectorAll('.extra-tx-select');
-    for (var s = 0; s < sels.length; s++) {
-        var sel  = sels[s];
-        // The first time, the choice comes from the page; after that, from
-        // the box, so a transformer somebody removed does not come back.
-        var keep = sel.getAttribute('data-filled')
-                 ? sel.value : (sel.getAttribute('data-chosen') || '');
-        sel.setAttribute('data-filled', '1');
-        sel.innerHTML = '';
-        sel.appendChild(new Option('-- None --', ''));
-        for (var i = 0; i < list.length; i++) {
-            var o = new Option(txLabel(list[i]), list[i].id);
-            if (String(list[i].id) === String(keep)) { o.selected = true; }
-            sel.appendChild(o);
+var extraTxAll  = null;   // every transformer the boxes may offer
+var extraTxMain = '';     // T1's CSC
+
+function extraTxRows() { return document.querySelectorAll('.extra-tx-row'); }
+
+/* Fill one box with the transformers of the CSC in front of it. The first
+   time, the choice comes from the page; after that, from the box. */
+function extraTxFillRow(row) {
+    var csc  = row.querySelector('.extra-tx-csc').value;
+    var sel  = row.querySelector('.extra-tx-select');
+    var keep = sel.getAttribute('data-filled') ? sel.value : (sel.getAttribute('data-chosen') || '');
+    sel.setAttribute('data-filled', '1');
+    sel.innerHTML = '';
+    sel.appendChild(new Option(csc === '' ? '-- Select a CSC first --' : '-- Select transformer --', ''));
+    for (var i = 0; i < extraTxAll.length; i++) {
+        var t = extraTxAll[i];
+        if (String(t.csc) !== csc) { continue; }
+        var o = new Option(txLabel(t), t.id);
+        if (String(t.id) === String(keep)) { o.selected = true; }
+        sel.appendChild(o);
+    }
+    sel.setAttribute('data-chosen', sel.value || '0');
+}
+
+/* Put one box on a CSC and a transformer. A CSC no longer in the list
+   (the transformer's CSC was closed) is added, so the choice is kept. */
+function extraTxSetRow(row, csc, txId) {
+    var cs = row.querySelector('.extra-tx-csc');
+    csc = String(csc || '');
+    if (csc !== '' && !cs.querySelector("option[value='" + csc + "']")) {
+        cs.appendChild(new Option('CSC no longer listed', csc));
+    }
+    cs.value = csc;
+    var sel = row.querySelector('.extra-tx-select');
+    sel.value = '';
+    extraTxFillRow(row);
+    sel.value = String(txId || '');
+}
+
+function extraTxSetup(list, mainCsc) {
+    extraTxAll  = list;
+    extraTxMain = String(mainCsc || '');
+    var byId = {};
+    for (var i = 0; i < list.length; i++) { byId[String(list[i].id)] = list[i]; }
+
+    var rows = extraTxRows();
+    for (var r = 0; r < rows.length; r++) {
+        var sel = rows[r].querySelector('.extra-tx-select');
+        var id  = sel.getAttribute('data-chosen') || '0';
+        var t   = byId[id];
+        extraTxSetRow(rows[r], t ? t.csc : extraTxMain, t ? t.id : '');
+    }
+    extraTxHideTaken();
+}
+
+function extraTxMainCsc(csc) {
+    extraTxMain = String(csc || '');
+    if (!extraTxAll) { return; }
+    var rows = extraTxRows();
+    for (var r = 0; r < rows.length; r++) {
+        if (rows[r].querySelector('.extra-tx-select').value === '') {
+            extraTxSetRow(rows[r], extraTxMain, '');
         }
-        // From here on the box itself holds the answer.
-        sel.setAttribute('data-chosen', sel.value || '0');
     }
     extraTxHideTaken();
 }
@@ -3433,19 +3722,70 @@ function extraTxHideTaken() {
 }
 
 function extraTxInit() {
-    var rows   = document.querySelectorAll('.extra-tx-row');
+    var rows   = extraTxRows();
     var addBtn = document.getElementById('extra-tx-add');
     if (!addBtn) { return; }
 
     var typeSel    = document.getElementById('type');
     var countRow   = document.getElementById('tx-count-row');
     var countSel   = document.getElementById('tx-count');
+    var summary    = document.getElementById('lsh-summary');
     var countTypes = countRow ? JSON.parse(countRow.getAttribute('data-types') || '[]') : [];
+    var t1Sel      = document.querySelector('select#tx');
+    var t1Fixed    = document.getElementById('tx-fixed');
 
     // Is the chosen work type one that asks how many (Load Sharing)?
     function counted() {
         return !!(countRow && countSel && typeSel && countTypes.indexOf(typeSel.value) !== -1);
     }
+
+    function selectedText(sel) {
+        return (sel && sel.value !== '') ? sel.options[sel.selectedIndex].text : '';
+    }
+
+    /* Who shares with whom: T1, then each box on show, with its CSC. */
+    function sharing() {
+        var from = t1Sel ? selectedText(t1Sel) : (t1Fixed ? t1Fixed.value : '');
+        var to = [];
+        for (var i = 0; i < rows.length; i++) {
+            if (rows[i].style.display === 'none') { continue; }
+            var tx = selectedText(rows[i].querySelector('.extra-tx-select'));
+            to.push({ n: i + 2, tx: tx, csc: selectedText(rows[i].querySelector('.extra-tx-csc')) });
+        }
+        return { from: from, to: to };
+    }
+
+    /* The box under Number of Transformers: "T1 ... shares its load to"
+       and one line for each of the others. Built from text nodes, so a
+       substation name can never be read as HTML. */
+    function drawSummary() {
+        if (!summary) { return; }
+        if (!counted()) { summary.style.display = 'none'; return; }
+        var s = sharing();
+        summary.innerHTML = '';
+        summary.style.display = '';
+
+        var head = document.createElement('div');
+        head.className = 'lsh-summary-head';
+        var b = document.createElement('strong');
+        b.textContent = 'T1 ' + (s.from !== '' ? s.from : '(not chosen yet)');
+        head.appendChild(b);
+        head.appendChild(document.createTextNode(' shares its load to:'));
+        summary.appendChild(head);
+
+        var ul = document.createElement('ul');
+        for (var i = 0; i < s.to.length; i++) {
+            var li = document.createElement('li');
+            var t  = s.to[i];
+            li.textContent = '→ T' + t.n + ' '
+                + (t.tx !== '' ? t.tx + (t.csc !== '' ? ' · ' + t.csc + ' CSC' : '') : '(not chosen yet)');
+            if (t.tx === '') { li.className = 'lsh-missing'; }
+            ul.appendChild(li);
+        }
+        summary.appendChild(ul);
+    }
+
+    function changed() { extraTxHideTaken(); drawSummary(); }
 
     // With all five in use the + stays where it is but cannot be pressed,
     // so T1's box does not jump sideways.
@@ -3455,6 +3795,7 @@ function extraTxInit() {
             if (rows[i].style.display === 'none') { hidden++; }
         }
         addBtn.disabled = (hidden === 0);
+        changed();
     }
 
     /* Load Sharing: the number decides which boxes are shown, each one is
@@ -3469,13 +3810,13 @@ function extraTxInit() {
         addBtn.style.visibility = on ? 'hidden' : '';
 
         for (var i = 0; i < rows.length; i++) {
-            var sel = rows[i].querySelector('select');
+            var sel = rows[i].querySelector('.extra-tx-select');
             var del = rows[i].querySelector('.extra-tx-remove');
             rows[i].querySelector('.extra-tx-req').style.display = on ? '' : 'none';
             if (on) {
                 var show = (i < want);
                 rows[i].style.display = show ? '' : 'none';
-                if (!show) { sel.value = ''; }
+                if (!show && extraTxAll) { extraTxSetRow(rows[i], extraTxMain, ''); }
                 sel.required = show;
                 del.style.visibility = 'hidden';
             } else {
@@ -3489,13 +3830,13 @@ function extraTxInit() {
     }
 
     for (var i = 0; i < rows.length; i++) {
-        var sel = rows[i].querySelector('select');
+        var sel = rows[i].querySelector('.extra-tx-select');
         var has = (sel.getAttribute('data-chosen') || '0') !== '0';
         rows[i].style.display = has ? '' : 'none';
 
-        /* Taking one off moves the ones after it up a place, and puts away
-           the last box instead. The boxes then always fill T2, T3, T4 in
-           order, so none is left standing alone on the wrong side. */
+        /* Taking one off moves the ones after it up a place, CSC and all,
+           and puts away the last box instead. The boxes then always fill
+           T2, T3, T4 in order. */
         rows[i].querySelector('.extra-tx-remove').addEventListener('click', function () {
             var row  = this.closest('.extra-tx-row');
             var from = Array.prototype.indexOf.call(rows, row);
@@ -3505,35 +3846,42 @@ function extraTxInit() {
                 last = j;
             }
             for (var k = from; k < last; k++) {
-                rows[k].querySelector('select').value = rows[k + 1].querySelector('select').value;
+                extraTxSetRow(rows[k], rows[k + 1].querySelector('.extra-tx-csc').value,
+                                       rows[k + 1].querySelector('.extra-tx-select').value);
             }
-            rows[last].querySelector('select').value = '';
+            extraTxSetRow(rows[last], extraTxMain, '');
             rows[last].style.display = 'none';
-            extraTxHideTaken();
             refresh();
         });
 
-        sel.addEventListener('change', extraTxHideTaken);
+        // A different CSC: offer its transformers instead.
+        rows[i].querySelector('.extra-tx-csc').addEventListener('change', function () {
+            extraTxFillRow(this.closest('.extra-tx-row'));
+            changed();
+        });
+
+        sel.addEventListener('change', changed);
     }
 
     /* Choosing as T1 a transformer that is already in a T2 to T5 box takes
        it out of that box, so it is never on the event twice. */
-    var t1 = document.querySelector('select#tx');
-    if (t1) {
-        t1.addEventListener('change', function () {
+    if (t1Sel) {
+        t1Sel.addEventListener('change', function () {
             for (var i = 0; i < rows.length; i++) {
-                var s = rows[i].querySelector('select');
-                if (t1.value !== '' && s.value === t1.value) { s.value = ''; }
+                var s = rows[i].querySelector('.extra-tx-select');
+                if (t1Sel.value !== '' && s.value === t1Sel.value) { s.value = ''; }
             }
-            extraTxHideTaken();
+            changed();
         });
     }
+    var mainCscSel = document.getElementById('csc');
+    if (mainCscSel) { mainCscSel.addEventListener('change', changed); }
 
     addBtn.addEventListener('click', function () {
         for (var i = 0; i < rows.length; i++) {
             if (rows[i].style.display === 'none') {
                 rows[i].style.display = '';
-                rows[i].querySelector('select').focus();
+                rows[i].querySelector('.extra-tx-select').focus();
                 break;
             }
         }
@@ -3543,8 +3891,25 @@ function extraTxInit() {
     if (typeSel)  { typeSel.addEventListener('change', applyCount); }
     if (countSel) { countSel.addEventListener('change', applyCount); }
 
+    /* Load Sharing: one last look before saving — which transformer
+       shares its load to which. Cancel goes back to the form. The browser
+       has already insisted on every box by now (they are required). */
+    var form = addBtn.closest('form');
+    if (form) {
+        form.addEventListener('submit', function (e) {
+            if (!counted()) { return; }
+            var s = sharing();
+            var lines = ['Please check the load sharing:', '',
+                         'T1 ' + s.from + ' shares its load to:'];
+            for (var i = 0; i < s.to.length; i++) {
+                lines.push('   → T' + s.to[i].n + ' ' + s.to[i].tx
+                           + (s.to[i].csc !== '' ? '  (' + s.to[i].csc + ' CSC)' : ''));
+            }
+            lines.push('', 'Save this event?');
+            if (!window.confirm(lines.join('\n'))) { e.preventDefault(); }
+        });
+    }
+
     applyCount();
-    // T1's own list is filled after the boxes, so ask again now.
-    extraTxHideTaken();
 }
 <?php }

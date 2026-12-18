@@ -1,4 +1,6 @@
 <?php
+// Part of a page, not a page: opened by its own address it goes to Home.
+if (basename($_SERVER['SCRIPT_NAME']) === basename(__FILE__)) { header('Location: index.php'); exit; }
 /* ---------------------------------------------------------------------------
    csc_breakdown.php — "Transformers by type", the analysis under the CSC
    register on csc.php.
@@ -83,7 +85,11 @@
                             <h3 id="cscx-d-name" tabindex="-1"></h3>
                             <p class="cscx-detail-sub" id="cscx-d-sub"></p>
                         </div>
-                        <button type="button" class="btn btn-secondary btn-small" id="cscx-close">Close</button>
+                        <div class="cscx-detail-actions">
+                            <a href="print.php?type=csc" class="btn btn-small btn-i btn-secondary" id="cscx-print"><?php
+                                echo btnIcon('print'); ?>Print</a>
+                            <button type="button" class="btn btn-secondary btn-small" id="cscx-close">Close</button>
+                        </div>
                     </div>
 
                     <div class="table-empty" id="cscx-d-empty" hidden>
@@ -478,6 +484,7 @@
         detail.hidden = false;
 
         dName.textContent = cscLabel(r);
+        $('cscx-print').href = 'print.php?type=csc&csc=' + encodeURIComponent(id);
         var sub = [];
         if (r.area) { sub.push(r.area + ' Area'); }
         sub.push(fmt(r.total) + ' transformer' + (r.total === 1 ? '' : 's')

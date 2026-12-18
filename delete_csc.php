@@ -61,7 +61,7 @@ include 'header.php';
 
         <form method="post">
             <input type="hidden" name="csc_id" value="<?php echo $csc['csc_id']; ?>">
-            <button type="submit" class="btn">Yes, delete</button>
+            <button type="submit" class="btn btn-i delete"><?php echo btnIcon('delete'); ?>Yes, delete</button>
             <a href="manage_csc.php" class="action-link cancel-link">Cancel</a>
         </form>
     </div>

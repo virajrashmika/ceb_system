@@ -178,6 +178,21 @@ No migration is needed in this direction. The export was taken from a database
 that already has `must_change_password`, so the column travels inside the
 `CREATE TABLE` and arrives on the office PC by itself.
 
+### Upgrading the office PC and keeping its data (December 2026)
+
+Usually the office data is the one to keep, and only the new code and table
+structure should move. For that, do not import a dump from here. Run this on
+the office PC instead. It adds `event_delete_requests`, `settings`,
+`settings_log`, `tasks.entered_at` and `tasks.edit_unlocked_until`. It changes
+nothing that is already there, and it is safe to run twice:
+
+```
+C:\xampp\mysql\bin\mysql.exe -u root ceb_system < sql\2026-12-09_host_pc_update.sql
+```
+
+It was tested on the office dump of 7 December 2026: afterwards the structure
+matched this PC's exactly, and every event, transformer and user was still there.
+
 What must travel with it is the code. A database with the column and an old
 `login.php` without it will run, but nobody will ever be asked to change a
 password; the opposite — new code, old database — is the error above. Copy the

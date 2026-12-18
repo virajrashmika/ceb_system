@@ -67,6 +67,18 @@ if (strtolower(trim(currentRole())) === 'es') {
         $stmt->close();
     }
 
+    /* My Work: the events assigned to this ES, and the kinds of work they
+       are given most. See workloadFor() in functions.php. */
+    $myId     = (int)$_SESSION['user_id'];
+    $myWork   = workloadFor($conn, array($myId));
+    $myWork   = $myWork[$myId];
+    $myOpen   = openEventsFor($conn, $myId, 8);
+    $doneId   = $conn->query("SELECT status_id FROM statuses WHERE status_name = 'Completed'")->fetch_assoc();
+    $doneId   = $doneId ? (int)$doneId['status_id'] : 0;
+    $hour     = (int)date('G');
+    $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+    $donePct  = $myWork['total'] > 0 ? (int)round($myWork['done'] * 100 / $myWork['total']) : 0;
+
     $pageTitle = 'Home';
     $pageDesc = '';
     $activeNav = 'home';
@@ -77,9 +89,12 @@ if (strtolower(trim(currentRole())) === 'es') {
         return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
     };
     ?>
-    <div class="panel">
-        <div class="panel-head"><h2>Transformer Search</h2></div>
-        <div class="panel-body">
+    <section class="mywork" aria-labelledby="mywork-title">
+        <?php /* The search bar on its own, first on the page: finding a
+                 transformer to add an event to is the main job here. The
+                 hint and the results stay empty, and take no room, until
+                 somebody searches. */ ?>
+        <div class="es-search-top">
             <form class="head-search es-home-search" method="get" action="index.php"
                   id="es-search-form" role="search">
                 <svg class="head-search-icon" viewBox="0 0 24 24" width="16" height="16"
@@ -90,19 +105,18 @@ if (strtolower(trim(currentRole())) === 'es') {
                 </svg>
                 <input type="search" autocomplete="off" id="es-search-q" name="q"
                        value="<?php echo $escape($keyword); ?>"
-                       placeholder="Search by S/N, serial number, substation, CSC or area">
+                       aria-label="Search transformers"
+                       placeholder="Search a transformer by S/N, serial number, substation, CSC or area">
                 <button type="submit" class="head-search-go">Search</button>
             </form>
             <p class="search-hero-hints" id="es-search-hint" aria-live="polite"><?php
-                if ($keyword === '') {
-                    echo 'Search a transformer to add an event.';
-                } else {
+                if ($keyword !== '') {
                     echo count($rows) . ' result' . (count($rows) === 1 ? '' : 's')
                        . ' shown for "' . $escape($keyword) . '".';
                 }
             ?></p>
-            <div id="es-search-results">
-                <?php if ($keyword !== '' && !$rows) { ?>
+            <div id="es-search-results" class="es-search-results"><?php if ($keyword !== '') { ?>
+                <?php if (!$rows) { ?>
                     <div class="table-empty">No transformers found for "<?php echo $escape($keyword); ?>".</div>
                 <?php } elseif ($rows) { ?>
                     <div class="table-wrap">
@@ -138,9 +152,136 @@ if (strtolower(trim(currentRole())) === 'es') {
                         </table>
                     </div>
                 <?php } ?>
+            <?php } ?></div>
+        </div>
+
+        <div class="mywork-head">
+            <div>
+                <p class="mywork-hello"><?php echo $greeting; ?>,</p>
+                <h1 id="mywork-title"><?php echo $escape(isset($_SESSION['full_name']) ? $_SESSION['full_name'] : ''); ?></h1>
+            </div>
+            <p class="mywork-date"><?php echo date('l, j F Y'); ?></p>
+        </div>
+
+        <div class="stats mywork-stats">
+            <a class="stat stat-link mywork-stat-open" href="tasks.php?assigned=me&amp;open=1">
+                <span class="stat-label">Still open</span>
+                <span class="stat-value"><?php echo $myWork['open']; ?></span>
+                <span class="stat-note">assigned to you, not finished</span>
+            </a>
+            <a class="stat stat-link" href="tasks.php?assigned=me">
+                <span class="stat-label">Assigned to me</span>
+                <span class="stat-value"><?php echo $myWork['total']; ?></span>
+                <span class="stat-note">all time</span>
+            </a>
+            <a class="stat stat-link" href="tasks.php?assigned=me<?php echo $doneId ? '&amp;status=' . $doneId : ''; ?>">
+                <span class="stat-label">Completed</span>
+                <span class="stat-value"><?php echo $myWork['done']; ?></span>
+                <span class="stat-note"><?php echo $donePct; ?>% of your events</span>
+            </a>
+            <div class="stat">
+                <span class="stat-label">Added by me</span>
+                <span class="stat-value"><?php echo $myWork['added']; ?></span>
+                <span class="stat-note">events you raised</span>
             </div>
         </div>
-    </div>
+
+        <?php /* How much of the work given to this ES is done, as one green
+                 line under the tiles. */ ?>
+        <div class="mywork-progress" role="img"
+             aria-label="<?php echo $myWork['done'] . ' of ' . $myWork['total']; ?> assigned events completed">
+            <div class="mywork-progress-text">
+                <span><strong><?php echo $myWork['done']; ?> of <?php echo $myWork['total']; ?></strong>
+                    assigned events completed</span>
+                <strong class="mywork-progress-pct"><?php echo $donePct; ?>%</strong>
+            </div>
+            <span class="mywork-progress-bar"><span style="width:<?php echo $donePct; ?>%"></span></span>
+        </div>
+
+        <div class="mywork-grid">
+            <div class="panel">
+                <div class="panel-head">
+                    <h2>My Open Events</h2>
+                    <span class="panel-note">
+                        <?php if ($myWork['open'] > count($myOpen)) { ?>
+                            Newest <?php echo count($myOpen); ?> &middot;
+                        <?php } ?>
+                        <?php if ($myWork['open'] > 0) { ?>
+                            <a class="action-link" href="tasks.php?assigned=me&amp;open=1">See all <?php echo $myWork['open']; ?></a>
+                        <?php } else { ?>
+                            Newest first
+                        <?php } ?>
+                    </span>
+                </div>
+                <?php if (!$myOpen) { ?>
+                    <div class="table-empty"><?php echo $myWork['total'] > 0
+                        ? 'Nothing open. Every event assigned to you is finished.'
+                        : 'No events are assigned to you yet.'; ?></div>
+                <?php } else { ?>
+                <div class="table-wrap">
+                    <table class="data plain-table">
+                        <thead>
+                            <tr>
+                                <th>S/N</th>
+                                <th>Work Type</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ($myOpen as $ev) {
+                            $href = 'event.php?id=' . (int)$ev['task_id'];
+                            $date = $ev['task_date'] ? $ev['task_date'] : $ev['date_created']; ?>
+                            <tr data-href="<?php echo $href; ?>">
+                                <td data-label="S/N" class="code-cell">
+                                    <a href="<?php echo $href; ?>"><?php echo $escape($ev['transformer_code']); ?></a>
+                                    <?php if (trim((string)$ev['substation_name']) !== '') { ?>
+                                        <span class="field-hint"><?php echo $escape($ev['substation_name']); ?></span>
+                                    <?php } ?>
+                                </td>
+                                <td data-label="Work Type"><?php echo trim((string)$ev['type_name']) !== ''
+                                    ? $escape($ev['type_name']) : "<span class='field-hint'>Not decided yet</span>"; ?></td>
+                                <td data-label="Date"><?php echo date('d M Y', strtotime($date)); ?></td>
+                                <td data-label="Status"><span class="badge badge-<?php
+                                    echo $escape(strtolower($ev['status_name'])); ?>"><?php
+                                    echo $escape(strtoupper($ev['status_name'])); ?></span></td>
+                            </tr>
+                        <?php } ?>
+                        </tbody>
+                    </table>
+                </div>
+                <?php } ?>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head">
+                    <h2>Work I Do Most</h2>
+                    <span class="panel-note">by work type</span>
+                </div>
+                <div class="panel-body">
+                <?php if (!$myWork['types']) { ?>
+                    <p class="field-hint">Your work types will show here once events are assigned to you.</p>
+                <?php } else {
+                    $top  = array_slice($myWork['types'], 0, 6);
+                    $most = $top[0][1]; ?>
+                    <ul class="type-bars">
+                    <?php foreach ($top as $t) { ?>
+                        <li>
+                            <span class="type-bar-name"><?php echo $escape($t[0]); ?></span>
+                            <span class="type-bar-track" aria-hidden="true"><span class="type-bar-fill"
+                                  style="background:<?php echo workTypeColor($conn, $t[2]); ?>;width:<?php echo max(4, (int)round($t[1] * 100 / $most)); ?>%"></span></span>
+                            <span class="type-bar-n"><?php echo $t[1]; ?></span>
+                        </li>
+                    <?php } ?>
+                    </ul>
+                    <?php if (count($myWork['types']) > count($top)) { ?>
+                        <p class="field-hint">and <?php echo count($myWork['types']) - count($top); ?> more work types</p>
+                    <?php } ?>
+                <?php } ?>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <script>
     (function () {
@@ -234,7 +375,7 @@ if (strtolower(trim(currentRole())) === 'es') {
             results.textContent = '';
 
             if (!query) {
-                hint.textContent = 'Search a transformer to add an event.';
+                hint.textContent = '';
                 return;
             }
 
@@ -650,7 +791,10 @@ if ($keyword !== "") {
 })();
 </script>
 
-
-
+<?php /* Transformers by area: tiles, the Uva map and the breakdown by type.
+         Moved here from the Analysis page. */ ?>
+<div class="home-area">
+<?php include 'dashboard_panels.php'; ?>
+</div>
 
 <?php include 'footer.php'; ?>

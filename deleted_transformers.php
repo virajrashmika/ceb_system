@@ -129,7 +129,7 @@ $dash = "<span class='field-hint'>&mdash;</span>";
                         <form method="post" style="margin:0;"
                               onsubmit="return confirm('Restore <?php echo addslashes(htmlspecialchars($r['removed_code'])); ?> as <?php echo addslashes(htmlspecialchars($r['original_code'])); ?>?');">
                             <input type="hidden" name="restore_id" value="<?php echo $tid; ?>">
-                            <button type="submit" class="btn">Restore</button>
+                            <button type="submit" class="btn btn-small btn-i btn-add"><?php echo btnIcon('restore'); ?>Restore</button>
                         </form>
                     </td>
                 </tr>

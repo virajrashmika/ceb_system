@@ -179,7 +179,7 @@ $matchCount = 0;
                             <input type="hidden" name="csrf_token"
                                    value="<?php echo htmlspecialchars($_SESSION['event_delete_csrf']); ?>">
                             <input type="hidden" name="restore_id" value="<?php echo $id; ?>">
-                            <button type="submit" class="btn btn-small">Restore</button>
+                            <button type="submit" class="btn btn-small btn-i btn-add"><?php echo btnIcon('restore'); ?>Restore</button>
                         </form>
                     </td>
                     <?php } ?>

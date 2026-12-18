@@ -23,10 +23,29 @@ $currentFile = basename($_SERVER['PHP_SELF']);
 $esHomePage = !empty($esHomePage);
 
 // ---- back button ----------------------------------------------------
-// A page asks for one with:  $showBack = true;
-// and may set a fallback:    $backFallback = 'tasks.php';
-if (!isset($showBack))     { $showBack = false; }
-if (!isset($backFallback)) { $backFallback = 'index.php'; }
+// Every page has one, except the home page (there is nowhere further
+// back to go) and the password page an account is held on until it sets
+// its own password. A page may still say $showBack = false; to drop it.
+// It goes to the page you came from; when that is not known (a bookmark,
+// a typed address) it goes to the fallback, which a page may set with
+// $backFallback = 'tasks.php'; or which comes from the list below.
+if (!isset($showBack)) {
+    $showBack = !($currentFile === 'index.php' || $esHomePage)
+             && empty($_SESSION['must_change_password']);
+}
+if (!isset($backFallback)) {
+    $backFallbacks = array(
+        'transformer.php'          => 'transformers.php',
+        'edit_transformer.php'     => 'transformers.php',
+        'delete_transformer.php'   => 'transformers.php',
+        'delete_task.php'          => 'tasks.php',
+        'delete_csc.php'           => 'manage_csc.php',
+        'edit_user.php'            => 'manage_users.php',
+        'deleted_events.php'       => 'admin.php',
+        'deleted_transformers.php' => 'admin.php',
+    );
+    $backFallback = isset($backFallbacks[$currentFile]) ? $backFallbacks[$currentFile] : 'index.php';
+}
 
 // ---- corner button ---------------------------------------------------
 // One button in the top right of the heading, for the thing this page is
@@ -112,7 +131,10 @@ $nav = array(
         '<path d="M12 2v6"/><path d="M8 8h8l-2 6H10z"/><path d="M12 14v8"/><path d="M8 22h8"/>'),
     'tasks'        => array('Events', 'tasks.php',
                       $mayAddEvent ? array(array('Add Event', 'add_task.php')) : null,
-        '<path d="M9 4h6v3H9z"/><path d="M5 7h14v14H5z"/><path d="M9 12h6"/><path d="M9 16h6"/>')
+        '<path d="M9 4h6v3H9z"/><path d="M5 7h14v14H5z"/><path d="M9 12h6"/><path d="M9 16h6"/>'),
+    // Every printout and PDF the system makes, from one menu (print.php).
+    'print'        => array('Print / PDF', 'print.php', null,
+        '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>')
 );
 
 
@@ -144,7 +166,7 @@ if (roleIsAdmin($userRole)) {
 })();
 </script>
 
-<link rel="stylesheet" href="style.css?v=107">
+<link rel="stylesheet" href="style.css?v=129">
 <link rel="icon" type="image/png" href="images/ceb-logo1.png">
 </head>
 <body<?php echo $esHomePage ? ' class="es-role-home"' : ''; ?>>
@@ -324,7 +346,8 @@ if (mustChangePassword() && $currentFile !== 'login.php') { ?>
 <div class="sidebar">
     <div class="sidebar-brand">
     <img src="images/ceb-logo1.png" alt="CEB" class="brand-logo">
-    <span class="brand-name">EDL Substation System</span>
+    <span class="brand-name">TDM</span>
+    <span class="brand-full">Transformer Data Management System</span>
     <span class="brand-sub">Uva Province</span>
 </div>
 
@@ -373,7 +396,7 @@ if (mustChangePassword() && $currentFile !== 'login.php') { ?>
 <?php   if (isset($item[2])) {
             foreach ($item[2] as $sub) {
                 $subActive = ($sub[1] === $currentFile) ? ' class="active"' : ''; ?>
-        <li class="nav-sub"><a href="<?php echo $sub[1]; ?>"<?php echo $subActive; ?>>
+        <li class="nav-sub<?php echo isset($sub[2]) ? '' : ' nav-add'; ?>"><a href="<?php echo $sub[1]; ?>"<?php echo $subActive; ?>>
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <?php echo isset($sub[2]) ? $sub[2]
@@ -388,14 +411,25 @@ if (mustChangePassword() && $currentFile !== 'login.php') { ?>
 
 <?php if ($userName !== '') { ?>
     <div class="sidebar-user">
-        <span class="user-label">Signed in as</span>
-        <span class="user-name"><?php echo htmlspecialchars($userName); ?></span>
+        <div class="su-card">
+            <span class="su-avatar <?php echo roleClass($userRole); ?>" aria-hidden="true"><?php
+                echo htmlspecialchars(nameInitials($userName)); ?></span>
+            <span class="su-copy">
+                <span class="user-label">Signed in as</span>
+                <span class="user-name"><?php echo htmlspecialchars($userName); ?></span>
 <?php if ($userRole !== '') { ?>
-        <span class="user-role"><?php echo htmlspecialchars($userRole); ?></span>
+                <span class="role-pill <?php echo roleClass($userRole); ?>"><?php echo htmlspecialchars(roleLabel($userRole)); ?></span>
 <?php } ?>
-        <a class="logout-link<?php echo ($activeNav === 'profile' ? ' active' : ''); ?>" href="profile.php">My Profile</a>
-        <br>
-        <a class="logout-link" href="logout.php">Logout</a>
+            </span>
+        </div>
+        <div class="su-links">
+            <a class="logout-link su-link<?php echo ($activeNav === 'profile' ? ' active' : ''); ?>" href="profile.php">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                <span>My Profile</span></a>
+            <a class="logout-link su-link su-logout" href="logout.php">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+                <span>Logout</span></a>
+        </div>
     </div>
 <?php } ?>
 </div>
@@ -407,7 +441,8 @@ if (mustChangePassword() && $currentFile !== 'login.php') { ?>
         <a class="es-brand" href="index.php" aria-label="CEB System home">
             <img src="images/ceb-logo1.png" alt="">
             <span class="es-brand-copy">
-                <strong>EDL Substation System</strong>
+                <strong>TDM</strong>
+                <span class="es-brand-full">Transformer Data Management System</span>
                 <small>CEB · Uva Province</small>
             </span>
         </a>
@@ -425,7 +460,7 @@ if (mustChangePassword() && $currentFile !== 'login.php') { ?>
             <div class="es-profile-pill">
                 <span class="es-profile-copy">
                     <strong><?php echo htmlspecialchars($userName, ENT_QUOTES, 'UTF-8'); ?></strong>
-                    <small><?php echo htmlspecialchars(roleLabel($userRole), ENT_QUOTES, 'UTF-8'); ?></small>
+                    <small class="role-pill <?php echo roleClass($userRole); ?>"><?php echo htmlspecialchars(roleLabel($userRole), ENT_QUOTES, 'UTF-8'); ?></small>
                 </span>
                 <a class="es-logout" href="logout.php">Logout</a>
             </div>

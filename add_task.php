@@ -7,6 +7,8 @@ include_once 'functions.php';
 
 $message = "";
 $isError = true;
+$savedEventId = 0;      // the event just saved, for the "View event" link
+$clearForm    = false;  // empty the form after a save
 
 // Values typed by the user. Kept so the form can be filled back in
 // if saving fails — nobody should have to type it all again.
@@ -79,6 +81,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $postedSubtypes[] = (int)$_POST['subtype_pick'];
     }
 
+    /* The same form sent a second time — the page refreshed after saving,
+       or Save pressed twice — must not make a second event. Every form
+       carries a one-time token; once it has saved an event the session
+       remembers which one, and the copy is turned away. (The session is
+       locked for the whole request, so two quick clicks are taken one
+       after the other and the second sees the first one's token.) */
+    $formToken = (isset($_POST['form_token']) && !is_array($_POST['form_token']))
+               ? (string)$_POST['form_token'] : '';
+    $savedWith = ($formToken !== '' && isset($_SESSION['add_event_tokens'][$formToken]))
+               ? (int)$_SESSION['add_event_tokens'][$formToken] : 0;
+
     $formCsc    = $csc_id;
     $formTx     = $transformer_id;
     $formType   = $type_id;
@@ -111,7 +124,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     // Only the transformer is compulsory. The proposal number used to be as
     // well, but new jobs no longer get one, so it is optional like the rest.
-    if ($transformer_id == 0) {
+    if ($savedWith > 0) {
+        $message      = "This event was already saved, so it was not saved again.";
+        $isError      = false;
+        $savedEventId = $savedWith;
+        $clearForm    = true;
+    } elseif ($transformer_id == 0) {
         $message = "Please choose a transformer.";
     } elseif ($extraTxError !== '') {
         $message = $extraTxError;
@@ -275,19 +293,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     ? "Event created and marked completed. The transformer register has been updated."
                     : "Event created.";
                 $isError = false;
+                $savedEventId = $newTaskId;
+                $clearForm    = true;
 
-                // Saved cleanly — clear the form for the next entry.
-                // The date is deliberately kept, because a batch of old
-                // records is usually entered with the same date.
-                $formCsc = $formTx = $formType = 0;
-                $formStatus = 0;
-                $formAssign = in_array($myUserId, eventAssigneeIds(), true) ? $myUserId : 0;
-                $formRid = $formPL = $formJob = $formDesc = "";
-                $formCost = "";
-                $formCap  = 0;
-                $formSubs = array();
-                $formExtraTx = array();
-                $formTxCount = 2;
+                // This form's token has now been used: a second copy of it
+                // is shown this event instead of saving another.
+                if ($formToken !== '') {
+                    $_SESSION['add_event_tokens'][$formToken] = $newTaskId;
+                }
 
             } catch (mysqli_sql_exception $e) {
                 $message = "Error: " . $e->getMessage();
@@ -299,6 +312,31 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
     }
 }
+
+/* Saved (or already saved) — clear the form for the next entry. The date
+   is deliberately kept, because a batch of old records is usually entered
+   with the same date. */
+if ($clearForm) {
+    $formCsc = $formTx = $formType = 0;
+    $formStatus = 0;
+    $formAssign = in_array($myUserId, eventAssigneeIds(), true) ? $myUserId : 0;
+    $formRid = $formPL = $formJob = $formDesc = "";
+    $formCost = "";
+    $formCap  = 0;
+    $formSubs = array();
+    $formExtraTx = array();
+    $formTxCount = 2;
+}
+
+/* A fresh one-time token for the form about to be shown. The last 30 are
+   kept, so a few Add Event tabs open side by side each still save once. */
+if (!isset($_SESSION['add_event_tokens']) || !is_array($_SESSION['add_event_tokens'])) {
+    $_SESSION['add_event_tokens'] = array();
+}
+$newFormToken = 't' . bin2hex(random_bytes(16));
+$_SESSION['add_event_tokens'][$newFormToken] = 0;
+$_SESSION['add_event_tokens'] = array_slice($_SESSION['add_event_tokens'], -30, null, true);
+
 $showBack     = true;
 $backFallback = 'csc.php';    // transformers.php / tasks.php / index.php
 $pageTitle = "Add Event";
@@ -370,13 +408,17 @@ while ($ci = $ciRes->fetch_assoc()) {
 <?php if ($message != "") { ?>
     <div class="message <?php echo $isError ? 'message-error' : 'message-success'; ?>">
         <?php echo htmlspecialchars($message); ?>
+        <?php if ($savedEventId) { ?>
+            <a href="event.php?id=<?php echo (int)$savedEventId; ?>">View event</a>
+        <?php } ?>
     </div>
 <?php } ?>
 
 <div class="panel">
     <div class="panel-head"><h2>New Event</h2></div>
     <div class="panel-body">
-        <form method="post">
+        <form method="post" id="add-event-form">
+            <input type="hidden" name="form_token" value="<?php echo htmlspecialchars($newFormToken); ?>">
 
             <div class="form-grid">
                 <div class="form-col">
@@ -420,7 +462,7 @@ while ($ci = $ciRes->fetch_assoc()) {
                             <?php renderExtraTransformerAddButton(); ?>
                         </div>
                     </div>
-                    <?php renderExtraTransformerRows($formExtraTx); ?>
+                    <?php renderExtraTransformerRows($conn, $formExtraTx); ?>
                 </div>
             </div>
 
@@ -588,8 +630,9 @@ function updateTransformers() {
         if (cscId !== '' && allTransformers[i].csc == cscId) { list.push(allTransformers[i]); }
     }
 
-    // Transformer T2 to T5 choose from the same CSC as T1.
-    extraTxFill(list);
+    // Transformer T2 to T5 still waiting for a choice follow T1's CSC;
+    // each can be put on another CSC with its own CSC box.
+    extraTxMainCsc(cscId);
 
     if (cscId === '') {
         txSel.appendChild(new Option('-- Select a CSC first --', ''));
@@ -644,10 +687,31 @@ document.getElementById('csc').addEventListener('change', function () {
 });
 document.getElementById('tx').addEventListener('change', showChosenTx);
 
+extraTxSetup(allTransformers, document.getElementById('csc').value);
 updateTransformers();
 showChosenTx();
 extraTxInit();
 updateForm();
+
+/* Save works once: the button locks the moment the form is sent, so a
+   double click cannot send it twice. (The server turns a second copy away
+   as well.) Coming back to the page with the Back button unlocks it. */
+(function () {
+    var form = document.getElementById('add-event-form');
+    var btn  = form.querySelector('button[type="submit"]');
+    var sent = false;
+    form.addEventListener('submit', function (e) {
+        if (sent) { e.preventDefault(); return; }
+        sent = true;
+        btn.disabled = true;
+        btn.textContent = 'Saving…';
+    });
+    window.addEventListener('pageshow', function () {
+        sent = false;
+        btn.disabled = false;
+        btn.textContent = 'Save';
+    });
+})();
 </script>
 
 <?php include 'footer.php'; ?>

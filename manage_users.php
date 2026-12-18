@@ -180,7 +180,7 @@ $adminCount = $conn->query("SELECT COUNT(*) AS n FROM users
     </div>
 
     <div class="table-wrap">
-        <table class="data">
+        <table class="data plain-table users-table">
             <thead>
                 <tr>
                     <th>Full Name</th>
@@ -202,11 +202,9 @@ $adminCount = $conn->query("SELECT COUNT(*) AS n FROM users
                 $inactive = ($u['is_deleted'] == 1);
                 $isSelf   = ($uid == $_SESSION['user_id']);
 
-                /* Colour by what the role can do, not by its name, so a
-                   role added later is coloured right without touching this. */
+                /* Each role has its own colour (roleClass, style.css
+                   "Role colours"), the same one it has on the sidebar card. */
                 $rank = roleRank($u['role']);
-                $roleBadge = ($rank === 'admin') ? 'badge-progress'
-                           : (($rank === 'staff') ? 'badge-maintenance' : 'badge-pending');
 
                 $roleShort = roleLabel($u['role']);
                 $roleFull  = $roleShort . ' — '
@@ -215,25 +213,25 @@ $adminCount = $conn->query("SELECT COUNT(*) AS n FROM users
                                                     : 'may read the register only'));
 
                 echo "<tr" . ($inactive ? " class='row-inactive'" : "") . ">";
-                echo "<td>" . htmlspecialchars($u['full_name']);
+                echo "<td data-label='Full Name' class='user-cell'>" . htmlspecialchars($u['full_name']);
                 if ($isSelf) { echo " <span class='field-hint'>(you)</span>"; }
                 echo "</td>";
-                echo "<td class='code-cell'>" . htmlspecialchars($u['username']) . "</td>";
-                echo "<td><span class='badge " . $roleBadge . "' title='"
+                echo "<td data-label='Username' class='code-cell'>" . htmlspecialchars($u['username']) . "</td>";
+                echo "<td data-label='Role'><span class='role-pill " . roleClass($u['role']) . "' title='"
                    . htmlspecialchars($roleFull) . "'>"
                    . htmlspecialchars($roleShort) . "</span></td>";
                 /* An account still carrying the flag has never been signed
                    into, or was signed into and abandoned at the password
                    page. Worth seeing at a glance: it means the password the
                    administrator read out still opens the account. */
-                echo "<td>" . ($inactive ? "Deactivated" : "Active");
+                echo "<td data-label='Status'>" . ($inactive ? "Deactivated" : "Active");
                 if (!$inactive && $u['must_change_password'] == 1) {
                     echo " <span class='field-hint' title='They have not set their own password yet."
                        . " Until they do, they see nothing but the password page.'>&mdash; starting password</span>";
                 }
                 echo "</td>";
 
-                echo "<td class='actions'>";
+                echo "<td data-label='Action' class='actions'>";
                 echo "<a href='edit_user.php?id=$uid' class='action-link'>Edit</a>";
 
                 if ($inactive) {

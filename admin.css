@@ -690,3 +690,82 @@ html[data-theme="dark"] .admin-notice svg {
         transition-duration: .01ms !important;
     }
 }
+
+
+/* TDM brand — short name large, full name under it like a small heading,
+   and the logo a size up. */
+.brand img { width: 94px; height: 44px; }  /* as on edl.lk */
+.brand-copy { gap: 1px; }
+.brand-copy strong { font-size: 20px; font-weight: 800; letter-spacing: .08em; line-height: 1.05; }
+.brand-full { font-size: 12px; font-weight: 600; line-height: 1.2; }
+
+@media (max-width: 680px) {
+    .brand img { width: 68px; height: 32px; }
+    .brand-copy strong { font-size: 17px; }
+    .brand-full { font-size: 10.5px; }
+}
+
+
+/* Role colours — the same as style.css section 26. */
+.rc-admin  { --rc: #7c3aed; }
+.rc-ce     { --rc: #c2410c; }
+.rc-ee     { --rc: #b45309; }
+.rc-es     { --rc: #0f766e; }
+.rc-deu    { --rc: #0369a1; }
+.rc-dea    { --rc: #4338ca; }
+.rc-deo    { --rc: #be185d; }
+.rc-dm     { --rc: #4d7c0f; }
+.rc-clerk  { --rc: #475569; }
+.rc-cc     { --rc: #0e7490; }
+.rc-guest, .rc-worker, .rc-none { --rc: #6b7280; }
+
+.profile-copy small.role-pill {
+    display: inline-block;
+    width: fit-content;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--rc, #6b7280);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    line-height: 1.5;
+}
+
+
+/* Back button — the same pill as on every other page (style.css). */
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 6px 14px;
+    border: 1px solid #a9b3c0;
+    border-radius: 999px;
+    background: #eef1f5;
+    color: #22303f;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+    border-color: #8e99a8;
+    background: #e2e7ee;
+    color: #14243a;
+}
+
+[data-theme="dark"] .back-link {
+    border-color: rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .08);
+    color: #cfe0f5;
+}
+
+[data-theme="dark"] .back-link:hover,
+[data-theme="dark"] .back-link:focus-visible {
+    background: rgba(255, 255, 255, .14);
+    color: #ffffff;
+}

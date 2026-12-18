@@ -146,10 +146,10 @@ $eventLink = function ($r) {
                                    placeholder="Note (optional)"
                                    onkeydown="return event.key !== 'Enter';">
                             <div class="decision-buttons">
-                                <button type="submit" name="decision" value="approve" class="btn btn-small delete"
-                                        onclick="return confirm('Approve this request and delete the event?');">Approve delete</button>
-                                <button type="submit" name="decision" value="reject" class="btn btn-small btn-secondary"
-                                        onclick="return confirm('Reject this request and keep the event?');">Reject</button>
+                                <button type="submit" name="decision" value="approve" class="btn btn-small btn-i delete"
+                                        onclick="return confirm('Approve this request and delete the event?');"><?php echo btnIcon('check'); ?>Approve delete</button>
+                                <button type="submit" name="decision" value="reject" class="btn btn-small btn-i btn-secondary"
+                                        onclick="return confirm('Reject this request and keep the event?');"><?php echo btnIcon('close'); ?>Reject</button>
                             </div>
                         </form>
                     </td>

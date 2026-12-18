@@ -330,13 +330,38 @@ include 'header.php';
 
             $extraTx = eventExtraTransformers($conn, $id);
 
+            /* With more than one transformer, each one names its CSC too:
+               T2 to T5 may come from a neighbouring CSC. */
+            $cscTag = function ($name, $code) {
+                return trim((string)$name) !== ''
+                    ? " <span class='field-hint'>" . htmlspecialchars($name . ' (' . $code . ')') . " CSC</span>"
+                    : "";
+            };
+
             $rows[$extraTx ? 'Transformer T1' : 'Transformer'] = $ev['transformer_code']
                 ? $txLink($ev['transformer_id'], $ev['transformer_code'], $ev['substation_name'], (int)$ev['tx_removed'] === 1)
+                  . ($extraTx ? $cscTag($ev['csc_name'], $ev['csc_code']) : '')
                 : $blank;
 
             foreach ($extraTx as $x) {
                 $rows['Transformer T' . (int)$x['position']]
-                    = $txLink($x['id'], $x['code'], $x['substation'], (int)$x['is_removed'] === 1);
+                    = $txLink($x['id'], $x['code'], $x['substation'], (int)$x['is_removed'] === 1)
+                    . $cscTag($x['csc_name'], $x['csc_code']);
+            }
+
+            /* Load Sharing: T1 shares its load to each of the others. */
+            if ($extraTx && $ev['type_code'] === 'LSH' && $ev['transformer_code']) {
+                $share = "<div class='lsh-detail'><div><span class='code-cell'>"
+                       . htmlspecialchars($ev['transformer_code']) . "</span> (T1) shares its load to:</div><ul>";
+                foreach ($extraTx as $x) {
+                    $share .= "<li><span class='cap-arrow'>&rarr;</span> <span class='code-cell'>"
+                            . htmlspecialchars($x['code']) . "</span> (T" . (int)$x['position'] . ")"
+                            . (trim((string)$x['substation']) !== '' ? " &mdash; " . htmlspecialchars($x['substation']) : "")
+                            . (trim((string)$x['csc_name']) !== ''
+                               ? ", " . htmlspecialchars($x['csc_name']) . " CSC" : "")
+                            . "</li>";
+                }
+                $rows['Load Sharing'] = $share . "</ul></div>";
             }
 
             $rows['CSC'] = $ev['csc_name']
@@ -420,11 +445,11 @@ include 'header.php';
             </p>
         <?php } ?>
         <?php if ($mayEdit) { ?>
-            <a href="edit_task.php?id=<?php echo $id; ?>" class="btn">Edit this event</a>
+            <a href="edit_task.php?id=<?php echo $id; ?>" class="btn btn-i btn-edit"><?php echo btnIcon('edit'); ?>Edit this event</a>
             <span class="action-sep">|</span>
         <?php } ?>
         <?php if (!$isDeleted && $mayManageEvents && (!$delWaiting || $mayApproveDelete)) { ?>
-            <a href="delete_task.php?id=<?php echo $id; ?>" class="btn delete"><?php
+            <a href="delete_task.php?id=<?php echo $id; ?>" class="btn btn-i delete"><?php echo btnIcon('delete');
                 echo $mayDeleteNow ? 'Delete' : 'Request delete'; ?></a>
             <span class="action-sep">|</span>
         <?php } ?>
@@ -433,11 +458,11 @@ include 'header.php';
             <form method="post" action="event.php?id=<?php echo $id; ?>" class="inline-form">
                 <input type="hidden" name="csrf_token"
                        value="<?php echo htmlspecialchars($_SESSION['event_delete_csrf']); ?>">
-                <button type="submit" name="edit_unlock" class="btn btn-secondary"
+                <button type="submit" name="edit_unlock" class="btn btn-i btn-secondary"
                         value="<?php echo $editLock['locked'] ? 'open' : 'close'; ?>"><?php
                     echo $editLock['locked']
-                        ? 'Allow editing for ' . durationText(setting('edit_limit_minutes'))
-                        : 'Close editing now'; ?></button>
+                        ? btnIcon('unlock') . 'Allow editing for ' . durationText(setting('edit_limit_minutes'))
+                        : btnIcon('close') . 'Close editing now'; ?></button>
             </form>
             <span class="action-sep">|</span>
         <?php } ?>
@@ -447,7 +472,7 @@ include 'header.php';
                 <input type="hidden" name="csrf_token"
                        value="<?php echo htmlspecialchars($_SESSION['event_delete_csrf']); ?>">
                 <input type="hidden" name="restore_id" value="<?php echo $id; ?>">
-                <button type="submit" class="btn">Restore</button>
+                <button type="submit" class="btn btn-i btn-add"><?php echo btnIcon('restore'); ?>Restore</button>
             </form>
             <span class="action-sep">|</span>
             <form method="post" action="event.php?id=<?php echo $id; ?>" style="display:inline;"
@@ -455,10 +480,12 @@ include 'header.php';
                 <input type="hidden" name="permanently_delete" value="1">
                 <input type="hidden" name="csrf_token"
                        value="<?php echo htmlspecialchars($_SESSION['event_delete_csrf']); ?>">
-                <button type="submit" class="btn delete">Delete permanently</button>
+                <button type="submit" class="btn btn-i delete"><?php echo btnIcon('delete'); ?>Delete permanently</button>
             </form>
             <span class="action-sep">|</span>
         <?php } ?>
+        <a href="print.php?type=event&amp;id=<?php echo $id; ?>" class="btn btn-i btn-secondary"><?php
+            echo btnIcon('print'); ?>Print / PDF</a>
         <a href="tasks.php" class="action-link">Back to events</a>
     </div>
 </div>

@@ -134,7 +134,7 @@ include 'header.php';
                 <textarea id="delete_reason" name="delete_reason" rows="4" maxlength="2000"
                           required><?php echo htmlspecialchars($reason); ?></textarea>
             </div>
-            <button type="submit" class="btn"><?php
+            <button type="submit" class="btn btn-i delete"><?php echo btnIcon('delete');
                 echo $mayDeleteNow ? 'Yes, delete' : 'Send delete request'; ?></button>
             <a href="event.php?id=<?php echo (int)$task['task_id']; ?>" class="action-link cancel-link">Cancel</a>
         </form>
