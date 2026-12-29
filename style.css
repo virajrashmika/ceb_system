@@ -7176,3 +7176,526 @@ html:not([data-theme="dark"]) textarea {
 html:not([data-theme="dark"]) .sidebar-nav a:not(.active) {
     font-weight: 500;
 }
+
+
+/* ===========================================================================
+   30. Phones and tablets
+       Everything here is inside a max-width query, apart from the two rules
+       that keep the phone-only pieces out of the wide layout, so a desktop
+       window looks exactly as it did.
+
+       860px and under: a slim bar along the top with a menu button.
+       640px and under: lists turn into cards, one per record.
+   =========================================================================== */
+
+.menu-toggle { display: none; }
+.sidebar-menu { display: contents; }   /* no box of its own on a wide screen */
+.sel-all { display: contents; }
+.sel-all span { display: none; }
+
+@media (max-width: 860px) {
+
+    /* --- the top bar --- */
+    html { scroll-padding-top: 68px; }
+
+    .sidebar {
+        position: sticky;
+        top: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        border-right: 0;
+        border-bottom: 1px solid rgba(20, 36, 58, .10);
+        background: rgba(244, 248, 252, .94);
+        box-shadow: 0 4px 16px -10px rgba(15, 30, 60, .45);
+    }
+
+    [data-theme="dark"] .sidebar {
+        border-bottom-color: rgba(255, 255, 255, .10);
+        background: rgba(13, 19, 28, .95);
+    }
+
+    .sidebar-brand {
+        flex: 1 1 0;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas:
+            "logo name"
+            "logo full";
+        justify-items: start;
+        align-content: center;
+        column-gap: 11px;
+        min-width: 0;
+        min-height: 56px;
+        padding: 6px 4px 6px 14px;
+        border-bottom: 0;
+        text-align: left;
+    }
+
+    .sidebar-brand .brand-logo { width: 72px; height: 34px; }
+    .sidebar-brand .brand-name { margin: 0; font-size: 17px; }
+
+    .sidebar-brand .brand-full {
+        max-width: 100%;
+        margin-top: 3px;
+        overflow: hidden;
+        font-size: 10px;
+        line-height: 1.25;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .sidebar-brand .brand-sub { display: none; }
+
+    /* --- the menu button --- */
+    .has-js .menu-toggle {
+        position: relative;
+        display: grid;
+        flex: 0 0 auto;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        margin: 6px 10px 6px 4px;
+        padding: 0;
+        border: 1px solid rgba(20, 36, 58, .16);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, .8);
+        color: #14243a;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    [data-theme="dark"] .menu-toggle {
+        border-color: rgba(255, 255, 255, .16);
+        background: rgba(255, 255, 255, .07);
+        color: #eaf1fb;
+    }
+
+    .menu-toggle:focus-visible { outline: 3px solid #4a9eff; outline-offset: 2px; }
+
+    .menu-toggle-bars { display: grid; gap: 5px; }
+
+    .menu-toggle-bars i {
+        display: block;
+        width: 20px;
+        height: 2px;
+        border-radius: 2px;
+        background: currentColor;
+        transition: transform .2s ease, opacity .2s ease;
+    }
+
+    .menu-open .menu-toggle-bars i:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .menu-open .menu-toggle-bars i:nth-child(2) { opacity: 0; }
+    .menu-open .menu-toggle-bars i:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+    .menu-toggle-dot {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 10px;
+        height: 10px;
+        border: 2px solid #ffffff;
+        border-radius: 50%;
+        background: #dc2626;
+    }
+
+    /* --- the menu itself --- */
+    .sidebar-menu {
+        display: block;
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .has-js .sidebar-menu {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        left: 0;
+        display: none;
+        max-height: calc(100vh - 57px);
+        max-height: calc(100dvh - 57px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-bottom: 1px solid rgba(20, 36, 58, .12);
+        border-radius: 0 0 18px 18px;
+        background: #f4f8fc;
+        box-shadow: 0 26px 40px -18px rgba(15, 30, 60, .55);
+    }
+
+    [data-theme="dark"] .has-js .sidebar-menu,
+    [data-theme="dark"].has-js .sidebar-menu {
+        border-bottom-color: rgba(255, 255, 255, .12);
+        background: #0f1722;
+    }
+
+    .has-js.menu-open .sidebar-menu { display: block; }
+
+    /* The page behind an open menu is dimmed and does not take the tap. */
+    .menu-open .main::after {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        background: rgba(8, 16, 28, .45);
+    }
+
+    .sidebar-nav {
+        display: block;
+        margin: 0;
+        padding: 8px 6px;
+        overflow: visible;
+    }
+
+    .sidebar-nav a,
+    .sidebar-nav .nav-sub a {
+        min-height: 46px;
+        margin: 2px 6px;
+        padding: 10px 14px;
+        font-size: 16px;
+    }
+
+    .sidebar-nav .nav-sub a,
+    .sidebar-nav .nav-sub a:hover { padding-left: 40px; font-size: 15px; }
+
+    .sidebar .sidebar-user {
+        margin: 0 12px;
+        padding: 12px 0 16px;
+    }
+
+    .sidebar .sidebar-user .su-links a.su-link { min-height: 44px; font-size: 14px; }
+
+    /* --- the heading: Back, title and the page's button on one line --- */
+    .page-head {
+        align-items: flex-start;
+        gap: 10px 12px;
+        padding: 10px 16px;
+    }
+
+    .page-head-main {
+        flex: 1 1 0;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 12px;
+    }
+
+    .page-head h1 {
+        flex: 1 1 0;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .page-head-main:has(> .back-link) .heading-bulb { display: none; }
+
+    .page-head .page-desc { order: 3; flex: 1 1 100%; margin: 0; }
+
+    .page-head-main > .back-link {
+        order: -1;
+        flex: 0 0 auto;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        margin: 0;
+        padding: 0;
+    }
+
+    .page-head-main > .back-link svg { width: 20px; height: 20px; }
+
+    /* The word stays for screen readers; the arrow is enough to see. */
+    .page-head-main > .back-link span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .page-head-side { flex: 0 0 auto; flex-wrap: nowrap; margin: 0; }
+    .page-head-side:has(.head-search) { flex: 1 1 100%; }
+    .page-head-side .back-link { min-height: 44px; }
+
+    .head-search { flex: 1 1 0; width: auto; }
+    .head-search input[type="search"] { min-height: 44px; }
+    .head-search-go { min-height: 36px; }
+
+    .theme-toggle.back-link {
+        justify-content: center;
+        width: 44px;
+        min-height: 44px;
+        padding: 0;
+    }
+
+    .theme-toggle .theme-label { display: none !important; }
+
+    /* --- fingers and small screens ---
+       An iPhone zooms the whole page in when a box with text under 16px is
+       tapped, and leaves it zoomed. 16px stops that. */
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea { font-size: 16px !important; }
+
+    .stats .stat { min-width: 0; }
+    .cscx-col-bar { min-width: 80px; }
+
+    .btn { min-height: 44px; }
+    .btn.btn-small { min-height: 40px; }
+    a.btn:not(.btn-i) { display: inline-flex; align-items: center; justify-content: center; }
+
+    .ev-printbar { bottom: calc(14px + env(safe-area-inset-bottom)); max-width: calc(100vw - 20px); }
+}
+
+@media (max-width: 640px) {
+
+    .content { padding: 14px 12px 24px; }
+    .page-head { padding: 10px 12px; }
+    .page-head h1 { font-size: 20px; }
+
+    /* --- number tiles: two to a row, a last odd one takes the whole row --- */
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .stats .stat { min-width: 0; margin: 0; padding: 10px 12px; }
+    .stats > .stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+    /* --- lists as cards ---------------------------------------------------
+       Any row whose cells name themselves (data-label) becomes a card. The
+       form grids (cables, load readings) have no such names and keep their
+       columns; the user list and Deleted Events have cards of their own. */
+    table.data.plain-table:not(.users-table):not(.deleted-events-table):has(td[data-label]),
+    table.data.plain-table:not(.users-table):not(.deleted-events-table):has(td[data-label]) > tbody {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    table.data.plain-table:not(.users-table):not(.deleted-events-table):has(td[data-label]) > thead { display: none; }
+
+    table.data.plain-table:not(.users-table):not(.deleted-events-table) tr:has(> td[data-label]) {
+        position: relative;
+        display: block;
+        padding: 11px 14px;
+        border-bottom: 1px solid rgba(20, 36, 58, .13);
+    }
+
+    [data-theme="dark"] table.data.plain-table:not(.users-table):not(.deleted-events-table) tr:has(> td[data-label]) {
+        border-bottom-color: rgba(255, 255, 255, .11);
+    }
+
+    table.data.plain-table tr[hidden] { display: none !important; }
+
+    table.data.plain-table:not(.users-table):not(.deleted-events-table) tr:has(> td[data-label]) > td {
+        position: relative;
+        display: block;
+        width: auto;
+        min-height: 0;
+        padding: 3px 0 3px 7.6em;
+        border: 0;
+        background: transparent !important;
+        box-shadow: none;
+        font-size: 14.5px;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    table.data.plain-table:not(.users-table):not(.deleted-events-table) td[data-label]::before {
+        content: attr(data-label);
+        position: absolute;
+        top: 4px;
+        left: 0;
+        width: 8.6em;
+        color: #4a5869;
+        font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+        font-size: 12.5px;
+        font-weight: 600;
+        letter-spacing: 0;
+    }
+
+    [data-theme="dark"] table.data.plain-table:not(.users-table):not(.deleted-events-table) td[data-label]::before { color: #9fb0cc; }
+
+    /* The first cell is the card's title; a cell of buttons has no name. */
+    table.data.plain-table:not(.users-table):not(.deleted-events-table) tr:has(> td[data-label]) > td:first-child {
+        padding: 0 0 3px;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    table.data.plain-table:not(.users-table):not(.deleted-events-table) td[data-label]:first-child::before { content: none; }
+
+    table.data.plain-table:not(.users-table):not(.deleted-events-table) tr:has(> td[data-label]) > td:not([data-label]):not(.sel-col) {
+        padding: 6px 0 0;
+    }
+
+    /* --- transformers and events: three short lines instead of names --- */
+    /* :not([hidden]) — a row the Events search has hidden must stay hidden. */
+    table.data.plain-table.m-tx tr:not([hidden]):has(> td[data-label]),
+    table.data.plain-table.m-ev tr:not([hidden]):has(> td[data-label]) {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 1px 12px;
+        align-items: baseline;
+    }
+
+    table.data.plain-table.m-tx tr:not([hidden]):has(> td.sel-col),
+    table.data.plain-table.m-ev tr:not([hidden]):has(> td.sel-col) {
+        grid-template-columns: 40px minmax(0, 1fr) auto;
+        padding-left: 6px;
+    }
+
+    table.data.plain-table.m-tx:not(.users-table):not(.deleted-events-table) tr:has(> td[data-label]) > td,
+    table.data.plain-table.m-ev:not(.users-table):not(.deleted-events-table) tr:has(> td[data-label]) > td { padding: 0; }
+
+    table.data.plain-table.m-tx td[data-label]::before,
+    table.data.plain-table.m-ev td[data-label]::before { content: none !important; }
+
+    /* The tick box: the whole left strip of the card takes the tap. */
+    table.data.plain-table.m-tx tr:has(> td[data-label]) > td.sel-col,
+    table.data.plain-table.m-ev tr:has(> td[data-label]) > td.sel-col {
+        grid-row: 1 / 4;
+        grid-column: 1;
+        align-self: stretch;
+        text-align: center;
+    }
+
+    table.data td.sel-col input { width: 20px; height: 20px; }
+
+    table.data.m-tx td.sel-col input::after,
+    table.data.m-ev td.sel-col input::after {
+        content: '';
+        position: absolute;
+        inset: -10px -4px -10px -6px;
+        height: auto;
+    }
+
+    .m-tx td[data-label="S/N"],
+    .m-ev td[data-label="S/N"] { grid-row: 1; font-size: 16px !important; font-weight: 700; }
+
+    .m-tx td[data-label="Capacity"],
+    .m-ev td[data-label="Proposal No"] { grid-row: 1; grid-column: -2; text-align: right !important; }
+    .m-tx td[data-label="Capacity"] { font-weight: 600; }
+
+    .m-tx td[data-label="Substation Name"] { grid-row: 2; grid-column: -3 / -1; }
+    .m-tx td[data-label="Type"],
+    .m-tx td[data-label="Serial No"] { grid-row: 3; font-size: 13px !important; opacity: .82; }
+    .m-tx td[data-label="Type"] { grid-column: -3; }
+    .m-tx td[data-label="Serial No"] { grid-column: -2; text-align: right !important; }
+
+    .m-ev td[data-label="Work Type"] { grid-row: 2; grid-column: -3; }
+    .m-ev td[data-label="Capacity Change"] { grid-row: 2; grid-column: -2; text-align: right !important; }
+    .m-ev td[data-label="Work Details"] { grid-row: 3; grid-column: -3 / -1; font-size: 13px !important; opacity: .82; }
+
+    /* A dash says nothing on a card, so an empty value takes no line. */
+    table.data.plain-table:is(.m-tx, .m-ev):not(.users-table):not(.deleted-events-table) tr:has(> td[data-label]) > td:has(> .field-hint:only-child) { display: none; }
+
+    /* "Select all" is all that is left of the headings. */
+    table.data.plain-table.m-tx:has(td.sel-col) > thead,
+    table.data.plain-table.m-ev:has(td.sel-col) > thead { display: block !important; }
+    table.data.plain-table:is(.m-tx, .m-ev):has(td.sel-col) > thead > tr { display: block; }
+    table.data.plain-table:is(.m-tx, .m-ev):has(td.sel-col) > thead th:not(.sel-col) { display: none; }
+    table.data.plain-table:is(.m-tx, .m-ev):has(td.sel-col) > thead th.sel-col { display: block; width: auto; padding: 0; text-align: left; }
+
+    .sel-all { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 0 16px; cursor: pointer; }
+    .sel-all span { display: inline; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+    table.data .sel-all input { width: 20px; height: 20px; }
+
+    /* --- nothing to list: just the sentence, without headings to scroll --- */
+    table.data.plain-table:has(> tbody > tr > td > .table-empty) > thead { display: none !important; }
+    table.data.plain-table:has(> tbody > tr > td > .table-empty),
+    table.data.plain-table:has(> tbody > tr > td > .table-empty) > tbody,
+    table.data.plain-table tr:has(> td > .table-empty),
+    table.data.plain-table td:has(> .table-empty) { display: block; position: static; min-width: 0; background: transparent; box-shadow: none; }
+
+    /* --- form grids: the last column was pinned over the boxes beside it.
+       The row's name is what has to stay in view while the grid scrolls. --- */
+    table.data.plain-table:not(.cscx-table) :is(th, td):last-child,
+    [data-theme="dark"] table.data.plain-table:not(.cscx-table) :is(th, td):last-child {
+        position: static;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    #abc-grid th:first-child,
+    #abc-grid td:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        width: 92px;
+        min-width: 92px;
+        background: #eaf1f6;
+        white-space: normal;
+    }
+
+    [data-theme="dark"] #abc-grid th:first-child,
+    [data-theme="dark"] #abc-grid td:first-child { background: #131c28; }
+
+    #abc-grid .abc-cell { min-width: 84px; min-height: 44px; }
+
+    table.data.lr-feeders input { min-height: 42px; }
+
+    /* --- the older cards: no white box behind their last line --- */
+    table.data:not(.plain-table):not(.detail-table) td:last-child,
+    [data-theme="dark"] table.data:not(.plain-table):not(.detail-table) td:last-child { position: static; background: transparent; box-shadow: none; }
+
+    .deleted-events-table tr.deleted-event-row td { flex-wrap: wrap; }
+
+    /* --- ES home: the name is in the greeting, so the bar can breathe --- */
+    .es-topbar { position: sticky; top: 0; z-index: 50; min-height: 58px; gap: 8px; padding: 6px 12px; }
+    .es-profile-copy { display: none; }
+    .es-brand-full { max-width: none; }
+    .es-theme-toggle { width: 44px; height: 44px; }
+    .es-logout { display: inline-flex; align-items: center; min-height: 40px; padding-right: 14px; padding-left: 14px; font-size: 13.5px; }
+
+    /* --- links that act as buttons in lists --- */
+    .link-button.action-link,
+    td .action-link { display: inline-flex; align-items: center; min-height: 40px; padding-right: 6px; padding-left: 6px; font-size: 14.5px; }
+
+    /* --- Analysis: every count on one screen, no sideways scrolling --- */
+    .cscx-table { table-layout: fixed; }
+    .cscx-table .cscx-col-bar,
+    .cscx-table tfoot td:last-child { display: none; }
+    .cscx-table thead th:first-child { width: 36%; }
+    .cscx-table thead th.num { height: 104px; padding: 6px 2px; text-align: left; vertical-align: bottom; }
+
+    .cscx-table thead th.num {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        min-width: 0;
+        white-space: nowrap;
+        letter-spacing: 0;
+    }
+
+    .cscx-table th .legend-dot { margin: 0 0 5px; }
+    table.data.cscx-table tbody td,
+    table.data.cscx-table tfoot td { padding: 7px 3px; font-size: 14px; overflow-wrap: anywhere; }
+    table.data.cscx-table td.num { text-align: center; }
+    .cscx-open { min-height: 32px; text-align: left; }
+
+    /* The heading of this list says kVA; on a card the number has to. */
+    .cscx-list td[data-label="Capacity"]::after { content: ' kVA'; }
+    .cscx-list td[data-label="Status"] { grid-row: 3; grid-column: 1; font-size: 13px !important; opacity: .82; }
+    .cscx-list tr.row-inactive { opacity: .75; }
+
+    .setting-control { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+    .wl-grid { grid-template-columns: minmax(0, 1fr); }
+    table.data.plain-table td[data-label] .code-cell { white-space: normal; }
+
+    .cscx-detail-head { flex-wrap: wrap; }
+    .cscx-detail-title { flex: 1 1 100%; }
+    .cscx-tab { min-height: 40px; }
+
+    /* --- Events by work type: the bar gets a line of its own --- */
+    .wt-bars li { grid-template-columns: minmax(0, 1fr) auto 5em; row-gap: 5px; padding-bottom: 5px; }
+    .wt-bars .type-bar-track { grid-row: 2; grid-column: 1 / -1; }
+    .wt-open { text-align: right; }
+
+    /* --- forms --- */
+    .content input:not([type="checkbox"]):not([type="radio"]):not(.abc-cell),
+    .content select { min-height: 44px; }
+
+    .sidebar ~ .main .footer-bar { padding-right: 12px; padding-left: 12px; }
+}
+
+@media (max-width: 860px) and (prefers-reduced-motion: reduce) {
+    .menu-toggle-bars i { transition: none; }
+}

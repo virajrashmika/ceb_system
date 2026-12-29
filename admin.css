@@ -769,3 +769,23 @@ html[data-theme="dark"] .admin-notice svg {
     background: rgba(255, 255, 255, .14);
     color: #ffffff;
 }
+
+
+/* Phones: one compact line per tool, with everything big enough to press. */
+@media (max-width: 680px) {
+    .topbar { position: sticky; top: 0; z-index: 50; }
+    .profile-pill { display: none; }          /* Logout is in the menu */
+    .menu-toggle, .theme-toggle { width: 44px; height: 44px; }
+    .mobile-menu a { padding: 13px 12px; font-size: 15px; }
+    .intro { gap: 10px; padding: 16px 0 12px; }
+
+    .tool-grid { gap: 10px; }
+    .tool-card { min-height: 0; padding: 13px 46px 13px 60px; }
+    .tool-card .tool-icon { position: absolute; top: 14px; left: 14px; margin: 0; }
+}
+
+@media (max-width: 680px) {
+    .tool-card h3 { margin: 0 0 2px; font-size: 15.5px; }
+    .tool-card p { margin: 0; font-size: 13px; }
+    .tool-card small { display: none; }
+}

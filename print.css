@@ -723,6 +723,25 @@ table.pt-kv tbody tr:nth-child(even) td { background: transparent; }
     .pr-print { margin-left: auto; }
 }
 
+/* Fingers and iPhones: 16px text stops the page zooming in when a box is
+   tapped, and the controls are tall enough to press. */
+@media (max-width: 860px) {
+    .pr-settings select,
+    .pr-settings input[type="text"],
+    .pr-settings input[type="date"],
+    .pr-card select,
+    .pr-card input:not([type="checkbox"]):not([type="radio"]) {
+        height: 44px;
+        font-size: 16px;
+    }
+
+    .ps-check,
+    .ps-radio { align-items: center; min-height: 36px; margin: 0; }
+
+    .ps-check input,
+    .ps-radio input { width: 20px; height: 20px; margin: 0; }
+}
+
 /* ---------------------------------------------------------------------------
    Printing: only the sheets, one per page, at full size.
    --------------------------------------------------------------------------- */

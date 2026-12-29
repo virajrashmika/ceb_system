@@ -111,7 +111,7 @@ if (basename($_SERVER['SCRIPT_NAME']) === basename(__FILE__)) { header('Location
                             </div>
 
                             <div class="cscx-scroll">
-                                <table class="data plain-table compact cscx-list">
+                                <table class="data plain-table compact cscx-list m-tx">
                                     <thead>
                                         <tr>
                                             <th>S/N</th>
@@ -714,6 +714,10 @@ if (basename($_SERVER['SCRIPT_NAME']) === basename(__FILE__)) { header('Location
             var st = el('td');
             st.appendChild(x.removed ? el('span', 'badge badge-cancelled', 'Removed') : el('span', null, 'Active'));
             tr.appendChild(st);
+
+            // On a phone each row is a small card, and these name its lines.
+            var names = ['S/N', 'Serial No', 'Substation Name', 'Capacity', 'Status'];
+            for (var c = 0; c < names.length; c++) { tr.children[c].setAttribute('data-label', names[c]); }
 
             lBody.appendChild(tr);
         }

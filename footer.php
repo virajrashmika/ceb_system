@@ -81,6 +81,45 @@
 })();
 
 
+/* ---- the menu button on phones and tablets ------------------------------
+   Opens and closes the menu under the top bar. Escape, a tap outside it,
+   or turning the phone to a wide screen closes it again. */
+(function () {
+    var btn  = document.getElementById('menu-toggle');
+    var menu = document.getElementById('site-menu');
+    var root = document.documentElement;
+    if (!btn || !menu) { return; }
+
+    function isOpen() { return root.classList.contains('menu-open'); }
+
+    function set(open) {
+        root.classList.toggle('menu-open', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open && window.cebSettleNavPill) { window.cebSettleNavPill(); }
+    }
+
+    btn.addEventListener('click', function () { set(!isOpen()); });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && isOpen()) { set(false); btn.focus(); }
+    });
+
+    document.addEventListener('click', function (e) {
+        if (isOpen() && !e.target.closest('.sidebar')) { set(false); }
+    });
+
+    // Coming back with the browser's Back button must not show it still open.
+    window.addEventListener('pageshow', function () { set(false); });
+
+    if (window.matchMedia) {
+        var wide = window.matchMedia('(min-width: 861px)');
+        var onWide = function (m) { if (m.matches) { set(false); } };
+        if (wide.addEventListener) { wide.addEventListener('change', onWide); }
+        else if (wide.addListener) { wide.addListener(onWide); }
+    }
+})();
+
+
 /* ---- the glare that follows the mouse across the sidebar ---- */
 (function () {
     var sidebar = document.querySelector('.sidebar');

@@ -120,7 +120,7 @@ if (strtolower(trim(currentRole())) === 'es') {
                     <div class="table-empty">No transformers found for "<?php echo $escape($keyword); ?>".</div>
                 <?php } elseif ($rows) { ?>
                     <div class="table-wrap">
-                        <table class="data plain-table">
+                        <table class="data plain-table m-tx">
                             <thead>
                                 <tr>
                                     <th>S/N</th>
@@ -315,7 +315,7 @@ if (strtolower(trim(currentRole())) === 'es') {
             var wrap = document.createElement('div');
             wrap.className = 'table-wrap';
             var table = document.createElement('table');
-            table.className = 'data plain-table';
+            table.className = 'data plain-table m-tx';
             var thead = document.createElement('thead');
             var headerRow = document.createElement('tr');
             var headings = ['S/N', 'Substation Name', 'Serial No', 'Type', 'Capacity'];
@@ -545,7 +545,7 @@ if ($keyword !== "") {
              looks through are all on the transformer's own page, which the
              row opens. */ ?>
     <div class="table-wrap">
-        <table class="data plain-table">
+        <table class="data plain-table m-tx">
             <thead>
                 <tr>
                     <th>S/N</th>
@@ -678,7 +678,7 @@ if ($keyword !== "") {
         var table = document.createElement('table');
         // plain-table, and the same five columns PHP prints above, so the
         // list does not change shape the moment you start typing.
-        table.className = 'data plain-table';
+        table.className = 'data plain-table m-tx';
 
         var thead = document.createElement('thead');
         var hrow  = document.createElement('tr');

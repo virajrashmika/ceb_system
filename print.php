@@ -1080,7 +1080,7 @@ $reportNames = array('event' => 'One event', 'events' => 'Events', 'transformer'
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?php echo prE($title !== '' ? $title . ($subtitle !== '' ? ' — ' . $subtitle : '') : 'Print / PDF'); ?> &mdash; TDM</title>
+<title><?php echo prE($title !== '' ? $title . ($subtitle !== '' ? ' — ' . $subtitle : '') : 'Print / PDF'); ?> &mdash; TDMS</title>
 <script>
 (function () {
     try {
@@ -1090,7 +1090,7 @@ $reportNames = array('event' => 'One event', 'events' => 'Events', 'transformer'
     } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="print.css?v=1">
+<link rel="stylesheet" href="print.css?v=2">
 <link rel="icon" type="image/png" href="images/ceb-logo1.png">
 <style id="pr-page-size">@page { size: A4 portrait; margin: 0; }</style>
 </head>
@@ -1282,7 +1282,7 @@ $reportNames = array('event' => 'One event', 'events' => 'Events', 'transformer'
         <header class="sheet-head">
             <img src="images/ceb-logo1.png" alt="EDL">
             <div class="sheet-brand">
-                <strong>TDM</strong>
+                <strong>TDMS</strong>
                 <span>Transformer Data Management System</span>
                 <small>CEB &middot; Uva Province</small>
             </div>

@@ -105,7 +105,7 @@ $tools = array(
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Admin Panel — CEB System</title>
     <link rel="icon" type="image/png" href="images/ceb-logo1.png">
-    <link rel="stylesheet" href="admin.css?v=9">
+    <link rel="stylesheet" href="admin.css?v=10">
     <script>
     (function () {
         try {
@@ -123,7 +123,7 @@ $tools = array(
         <a class="brand" href="index.php" aria-label="CEB System home">
             <img src="images/ceb-logo1.png" alt="">
             <span class="brand-copy">
-                <strong>TDM</strong>
+                <strong>TDMS</strong>
                 <span class="brand-full">Transformer Data Management System</span>
                 <small>CEB · Uva Province</small>
             </span>

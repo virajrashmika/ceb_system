@@ -163,10 +163,12 @@ if (roleIsAdmin($userRole)) {
 (function () {
     var t = localStorage.getItem('ceb-theme');
     if (t === 'dark') { document.documentElement.setAttribute('data-theme', 'dark'); }
+    // The phone menu folds away only when there is a script to open it again.
+    document.documentElement.classList.add('has-js');
 })();
 </script>
 
-<link rel="stylesheet" href="style.css?v=129">
+<link rel="stylesheet" href="style.css?v=130">
 <link rel="icon" type="image/png" href="images/ceb-logo1.png">
 </head>
 <body<?php echo $esHomePage ? ' class="es-role-home"' : ''; ?>>
@@ -346,10 +348,24 @@ if (mustChangePassword() && $currentFile !== 'login.php') { ?>
 <div class="sidebar">
     <div class="sidebar-brand">
     <img src="images/ceb-logo1.png" alt="CEB" class="brand-logo">
-    <span class="brand-name">TDM</span>
+    <span class="brand-name">TDMS</span>
     <span class="brand-full">Transformer Data Management System</span>
     <span class="brand-sub">Uva Province</span>
 </div>
+
+    <?php /* Phones and tablets: the sidebar is a slim bar along the top and
+             this button opens the menu under it. Hidden on a wide screen,
+             where .sidebar-menu makes no box of its own. The script is in
+             footer.php. */ ?>
+    <button type="button" class="menu-toggle" id="menu-toggle"
+            aria-label="Menu" aria-expanded="false" aria-controls="site-menu">
+        <span class="menu-toggle-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+<?php if (!empty($nav['admin'][4])) { ?>
+        <span class="menu-toggle-dot" title="Event deletions waiting for approval"></span>
+<?php } ?>
+    </button>
+
+    <div class="sidebar-menu" id="site-menu">
 
     <?php /* The light/dark button used to live here. It is now in the top
              right of the home page's heading, and nowhere else. */ ?>
@@ -432,6 +448,7 @@ if (mustChangePassword() && $currentFile !== 'login.php') { ?>
         </div>
     </div>
 <?php } ?>
+    </div><!-- /.sidebar-menu -->
 </div>
 <?php } ?>
 
@@ -441,7 +458,7 @@ if (mustChangePassword() && $currentFile !== 'login.php') { ?>
         <a class="es-brand" href="index.php" aria-label="CEB System home">
             <img src="images/ceb-logo1.png" alt="">
             <span class="es-brand-copy">
-                <strong>TDM</strong>
+                <strong>TDMS</strong>
                 <span class="es-brand-full">Transformer Data Management System</span>
                 <small>CEB · Uva Province</small>
             </span>

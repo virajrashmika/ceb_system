@@ -165,11 +165,11 @@ $deletedCount = (int)$conn->query(
              nobody on it still tints the row amber, so neither of those two
              columns took its meaning away with it. */ ?>
     <div class="table-wrap">
-        <table class="data plain-table">
+        <table class="data plain-table m-ev">
             <thead>
                 <tr>
-                    <th class="sel-col"><input type="checkbox" id="ev-selall"
-                        aria-label="Select every event shown" title="Select every event shown"></th>
+                    <th class="sel-col"><label class="sel-all"><input type="checkbox" id="ev-selall"
+                        aria-label="Select every event shown" title="Select every event shown"><span>Select all</span></label></th>
                     <th>S/N</th>
                     <th>Work Type</th>
                     <th>Proposal No</th>

@@ -58,7 +58,7 @@ $typedUser = isset($_POST['username']) ? trim((string)$_POST['username']) : '';
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sign in &mdash; TDM</title>
+<title>Sign in &mdash; TDMS</title>
 
 <!-- Before the page is drawn, so dark mode does not flash white. -->
 <script>
@@ -71,7 +71,7 @@ $typedUser = isset($_POST['username']) ? trim((string)$_POST['username']) : '';
 })();
 </script>
 
-<link rel="stylesheet" href="style.css?v=129">
+<link rel="stylesheet" href="style.css?v=130">
 <link rel="icon" type="image/png" href="images/ceb-logo1.png">
 </head>
 <body class="login-page">
@@ -92,7 +92,7 @@ $typedUser = isset($_POST['username']) ? trim((string)$_POST['username']) : '';
 
         <header class="login-brand">
             <img src="images/ceb-logo1.png" alt="EDL" class="login-logo">
-            <span class="login-tdm">TDM</span>
+            <span class="login-tdm">TDMS</span>
             <span class="login-full">Transformer Data Management System</span>
             <span class="login-place">CEB &middot; Uva Province</span>
         </header>

@@ -73,11 +73,11 @@ $filterKva = isset($_GET['kva']) ? (int)$_GET['kva'] : 0;
              event tables but wrong here: three short columns read better as
              one line per transformer, the way the CSC register does. */ ?>
     <div class="table-wrap">
-        <table class="data plain-table">
+        <table class="data plain-table m-tx">
             <thead>
                 <tr>
-                    <th class="sel-col"><input type="checkbox" id="tx-selall"
-                        aria-label="Select every transformer shown" title="Select every transformer shown"></th>
+                    <th class="sel-col"><label class="sel-all"><input type="checkbox" id="tx-selall"
+                        aria-label="Select every transformer shown" title="Select every transformer shown"><span>Select all</span></label></th>
                     <th>S/N</th>
                     <th>Substation Name</th>
                     <th>Serial No</th>
